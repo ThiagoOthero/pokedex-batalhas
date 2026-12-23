@@ -1,0 +1,45 @@
+# Pokédex e batalhas de Kanto
+
+Pokédex dos 151 primeiros Pokémon, com montagem de time e batalha por turnos contra os líderes de ginásio, a Elite dos Quatro e o Blue.
+
+**[Jogar agora](https://thiagoothero.github.io/pokedex-batalhas/)**
+
+![Batalha entre Charizard e Arcanine](imagens/batalha.jpg)
+
+## O que dá para fazer
+
+- **Pokédex:** buscar, filtrar por tipo, ordenar por atributo e ver fraquezas e evoluções.
+- **Meu time:** escolher até seis Pokémon e os quatro golpes de cada um, com uma tabela de quem bate forte e quem sofre contra cada tipo.
+- **Batalha:** 13 treinadores ou um sorteado, três dificuldades, formato (completo, 3 contra 3 ou 1 contra 1), nível do time e poções. As vitórias ficam salvas no navegador.
+- **Painel:** média dos atributos por tipo, os maiores em cada um e os 151 Pokémon num gráfico de dispersão.
+
+![Pokédex com a ficha do Charizard](imagens/pokedex.jpg)
+
+## Como funciona
+
+| Arquivo | O que faz |
+|---|---|
+| [`etl/baixar.py`](etl/baixar.py) | Lê a PokéAPI, guarda as respostas em cache e gera `docs/dados.json`, com 75 KB |
+| [`docs/js/motor.js`](docs/js/motor.js) | Regras da batalha, sem nada de tela: recebe as ações do turno e devolve o que aconteceu |
+| [`docs/js/rival.js`](docs/js/rival.js) | Decisões do treinador adversário em cada dificuldade |
+| [`docs/js/arena.js`](docs/js/arena.js) e [`app.js`](docs/js/app.js) | Telas |
+
+O motor usa a fórmula de dano dos jogos, com tipos, golpe crítico, prioridade, precisão, estágios de atributo, paralisia, sono, congelamento, queimadura, veneno e confusão.
+
+Na dificuldade fácil o rival quase sorteia os golpes. Na difícil ele calcula o dano de cada um, usa golpes de estado, toma poção e troca de Pokémon quando o confronto está ruim. Em 390 batalhas simuladas nos testes, com times sorteados, o rival vence por volta de 3% no fácil, 31% no normal e 68% no difícil.
+
+## O que ficou de fora
+
+Habilidades, itens equipados, clima e golpes de dois turnos, como Solar Beam e Fly. Os golpes que cada Pokémon aprende são os de FireRed e LeafGreen, com tipos, poder e precisão atuais.
+
+## Rodar
+
+```
+python -m http.server --directory docs   # site em http://localhost:8000
+node --test                              # testes das regras
+python etl/baixar.py                     # baixa os dados de novo
+```
+
+Não tem dependências: só Python 3 e Node 20.
+
+Projeto de fã, sem fins comerciais e sem vínculo com Nintendo, Game Freak ou The Pokémon Company. Dados e imagens vêm da [PokéAPI](https://pokeapi.co).
