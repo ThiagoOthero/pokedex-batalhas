@@ -14,3 +14,16 @@ export const TREINADORES = [
   { id: "lance", nome: "Lance", local: "Elite dos Quatro", tipo: "dragon", time: [[130, 56], [148, 54], [148, 54], [142, 58], [149, 60]] },
   { id: "blue", nome: "Blue", local: "Campeão da Liga", tipo: "normal", time: [[18, 59], [65, 57], [112, 59], [59, 61], [130, 61], [3, 63]] },
 ];
+
+/** Onde dá para capturar na Jornada, antes de cada treinador. A Elite dos Quatro é seguida, sem parada no meio. */
+export const LUGARES = [
+  { nome: "Floresta de Viridian", cena: "grass", tipos: ["bug", "grass", "electric", "flying"] },
+  { nome: "Mt. Moon", cena: "rock", tipos: ["rock", "ground", "poison", "fairy"] },
+  { nome: "Rota 6", cena: "grass", tipos: ["normal", "grass", "psychic", "flying"] },
+  { nome: "Túnel Rochoso", cena: "ground", tipos: ["rock", "ground", "fighting"] },
+  { nome: "Zona do Safári", cena: "grass", tipos: ["normal", "bug", "grass", "ground"] },
+  { nome: "Torre Pokémon", cena: "ghost", tipos: ["ghost", "psychic"] },
+  { nome: "Ilhas Seafoam", cena: "ice", tipos: ["water", "ice"] },
+  { nome: "Mansão Pokémon", cena: "fire", tipos: ["fire", "poison"] },
+  { nome: "Estrada da Vitória", cena: "rock", tipos: ["fighting", "rock", "ground", "flying"] },
+];

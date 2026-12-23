@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { TREINADORES } from "../docs/js/treinadores.js";
+import { LUGARES, TREINADORES } from "../docs/js/treinadores.js";
 import { DIFICULDADES } from "../docs/js/rival.js";
 import { INICIAIS, analisar, completar, encontros, formaNoNivel, golpesSugeridos, membro, prepararRival, subirNivel, sugerir, tamanhoNaJornada, timeDoTreinador } from "../docs/js/times.js";
 
@@ -60,11 +60,12 @@ test("a sugestão contra um treinador vence alguém do time dele", () => {
 test("a jornada inteira sempre tem quem capturar", () => {
   for (const inicial of INICIAIS) {
     let time = [membro(dados, inicial, 14)];
-    for (const t of TREINADORES) {
-      const nivel = t.time.at(-1)[1];
+    for (const [etapa, { nome, tipos }] of LUGARES.entries()) {
+      const t = TREINADORES[etapa], nivel = t.time.at(-1)[1];
       time = subirNivel(dados, time, nivel).time;
-      const ofertas = encontros(dados, time, nivel);
-      assert.equal(ofertas.length, 3, `${t.nome}, inicial ${inicial}`);
+      const ofertas = encontros(dados, time, nivel, { tipos });
+      assert.equal(ofertas.length, 3, `${nome}, inicial ${inicial}`);
+      assert.ok(ofertas.some((id) => dados.pokemon[id - 1].tipos.some((x) => tipos.includes(x))), nome);
       assert.ok(ofertas.every((id) => !time.some((m) => m.id === id)));
       if (time.length < 6) time.push(membro(dados, ofertas[0], nivel));
     }

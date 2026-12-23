@@ -115,15 +115,19 @@ export function completar(dados, time, { rivais = null, sorte = Math.random } = 
 export const INICIAIS = [1, 4, 7, 25];
 export const membro = (dados, id, nivel) => ({ id, golpes: golpesSugeridos(dados, dados.pokemon[id - 1], nivel) });
 
-/** Quem aparece para capturar: Pokémon que existiriam naquele nível e que o time ainda não tem. */
-export function encontros(dados, time, nivel, { doRival = [], quantos = 3, sorte = Math.random } = {}) {
+/** Quem aparece em um lugar: Pokémon que existiriam naquele nível, que o time ainda não tem, de preferência dos tipos de lá. */
+export function encontros(dados, time, nivel, { tipos = [], quantos = 3, sorte = Math.random } = {}) {
   const linha = (id) => { while (antes(dados, id) !== undefined) id = antes(dados, id); return id; };
   const tenho = new Set(time.map((m) => linha(m.id))), teto = 300 + nivel * 6;
-  const serve = (id) => !tenho.has(linha(id)) && !LENDARIOS.has(id);
-  const saida = doRival.filter(serve).sort(() => sorte() - 0.5).slice(0, 1);
-  const lista = dados.pokemon.filter((p) => serve(p.id) && soma(p) >= teto - 150 && soma(p) <= teto && formaNoNivel(dados, p.id, nivel, () => 0) === p.id && (antes(dados, p.id) === undefined || nivel >= 18)).map((p) => p.id).sort(() => sorte() - 0.5);
-  for (const id of lista) if (saida.length < quantos && !saida.some((x) => linha(x) === linha(id) || dados.pokemon[x - 1].tipos[0] === dados.pokemon[id - 1].tipos[0])) saida.push(id);
-  return saida;
+  const lista = dados.pokemon.filter((p) => !tenho.has(linha(p.id)) && !LENDARIOS.has(p.id) && soma(p) >= teto - 150 && soma(p) <= teto && formaNoNivel(dados, p.id, nivel, () => 0) === p.id && (antes(dados, p.id) === undefined || nivel >= 18))
+    .map((p) => ({ p, local: p.tipos.some((t) => tipos.includes(t)), ordem: sorte() })).sort((a, b) => b.local - a.local || a.ordem - b.ordem);
+  const saida = [];
+  // Primeiro sem repetir o tipo principal; se faltar gente, repete.
+  for (const repete of [false, true]) for (const { p, local } of lista) {
+    if (saida.length >= quantos || saida.some((x) => linha(x.id) === linha(p.id))) continue;
+    if (repete || (local || !tipos.length) && !saida.some((x) => x.tipos[0] === p.tipos[0])) saida.push(p);
+  }
+  return saida.map((p) => p.id);
 }
 
 /** Sobe o time para o nível da próxima parada. Devolve o time novo e quem evoluiu, como [de, para]. */

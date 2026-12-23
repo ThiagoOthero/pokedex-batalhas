@@ -8,7 +8,7 @@ import { analisar, completar, golpesPossiveis, golpesSugeridos, sugerir } from "
 const tela = document.querySelector("#tela");
 const dados = await fetch("dados.json").then((r) => r.json()).catch(() => null);
 const filtro = { busca: "", tipo: "", ordem: "id" };
-let aberto = salvo.ultimo ?? 1 + Math.floor(Math.random() * 151), brilhante = false, giro = 0, pagina = "pokedex";
+let aberto = salvo.ultimo ?? 1 + Math.floor(Math.random() * 151), brilhante = false, giro = 0, pagina = "jornada";
 const poke = (id) => dados.pokemon[id - 1];
 const doTime = (id) => salvo.time.some((m) => m.id === id);
 const total = (p) => ATRIBUTOS.reduce((s, [a]) => s + p.base[a], 0);
@@ -253,7 +253,7 @@ function painel() {
 function trocarTime(novo) { if (salvo.time.length) salvo.anterior = salvo.time; salvo.time = novo; guardar(); }
 const paginas = { jornada: () => abrirJornada(tela, dados, { pintar, lutar, trocarTime }), pokedex, time, painel, batalha: () => abrirArena(tela, dados, { sortear: sortearTime, pintar, guardar, tirar: tirarDoTime, montarContra: (rivais) => trocarTime(completar(dados, [], { rivais })) }) };
 function navegar() {
-  pagina = Object.hasOwn(paginas, location.hash.slice(1)) ? location.hash.slice(1) : "pokedex";
+  pagina = Object.hasOwn(paginas, location.hash.slice(1)) ? location.hash.slice(1) : "jornada";
   sairDaArena();
   tela.onclick = tela.onchange = null;
   document.querySelectorAll("nav a").forEach((a) => (a.hash === `#${pagina}` ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
