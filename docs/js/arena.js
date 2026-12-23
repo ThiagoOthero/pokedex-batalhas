@@ -4,6 +4,8 @@ import { DIFICULDADES, decidir, escolherSubstituto, intencao } from "./rival.js"
 import { TREINADORES } from "./treinadores.js";
 import { ICONES, TIPOS, animar, arte, cor, desenho, grito, nome, parado, salvar, salvo } from "./comum.js";
 import { cenario } from "./cenarios.js";
+import { prepararRival, timeDoTreinador } from "./times.js";
+import { som } from "./sons.js";
 import { Efeitos, espera, ritmo } from "./efeitos.js";
 
 let tela, dados, ajuda, escolhido = "brock", partida = 0;
@@ -49,6 +51,7 @@ function opcoes() {
   const grupo = (campo, titulo, itens, texto = "") => `<fieldset><legend>${titulo}</legend><div class="escolha">${itens.map(([v, n]) => `<label><input type="radio" name="${campo}" value="${v}" ${String(op[campo]) === v ? "checked" : ""}><span>${n}</span></label>`).join("")}</div>${texto && `<p class="ajuda">${texto}</p>`}</fieldset>`;
   const caixa = tela.querySelector(".opcoes");
   caixa.innerHTML = `<div><h2>${t.time ? `Contra ${t.nome}` : "Treinador sorteado"}</h2>${t.time ? `<div class="fila">${rivais(t).map(([id, nv]) => `<img src="${desenho(id)}" alt="${dados.pokemon[id - 1].nome}" title="${dados.pokemon[id - 1].nome}, nível ${nv}">`).join("")}</div>` : `<p class="ajuda">Você só descobre o time na hora.</p>`}</div>
+  ${t.time ? `<button type="button" class="botao leve" id="contra">Montar um time contra ${t.nome}</button>` : ""}
   ${grupo("dificuldade", "Dificuldade", Object.entries(DIFICULDADES).map(([k, d]) => [k, d.nome]), DIFICULDADES[op.dificuldade].descricao)}
   ${grupo("formato", "Formato", [["6", "Completo"], ["3", "3 contra 3"], ["1", "1 contra 1"]])}
   ${t.time ? grupo("niveis", "Nível do meu time", [["igual", "Igual"], ["acima", "+5"], ["abaixo", "\u22125"], ["livre", "Escolher"]], livre ? "" : `Seu time luta no nível ${nivelDoTime()}.`) : ""}
@@ -56,6 +59,7 @@ function opcoes() {
   ${grupo("pocoes", "Poções", [["0", "Nenhuma"], ["2", "2"], ["5", "5"]])}
   <label class="troca"><input type="checkbox" id="dicas" ${op.dicas ? "checked" : ""}> Mostrar se o golpe é eficaz</label>
   <label class="troca"><input type="checkbox" id="tempo" ${op.tempo ? "checked" : ""}> Bônus por acertar o tempo</label>
+  <div class="meus"><strong>Seu time</strong><div class="fila">${salvo.time.slice(0, Number(op.formato)).map((m) => `<img src="${desenho(m.id)}" alt="${dados.pokemon[m.id - 1].nome}" title="${dados.pokemon[m.id - 1].nome}">`).join("")}</div></div>
   <button class="botao">Batalhar</button>`;
   caixa.onchange = (e) => {
     if (e.target.id === "nivel") return;
@@ -64,14 +68,16 @@ function opcoes() {
     salvar();
     if (e.target.type === "radio") { const foco = `input[name="${e.target.name}"]:checked`; opcoes(); caixa.querySelector(foco).focus(); }
   };
+  if (t.time) caixa.querySelector("#contra").onclick = () => { ajuda.montarContra(timeDoTreinador(dados, t, { dificuldade: op.dificuldade, tamanho: 6 })); som("bola"); opcoes(); };
   if (livre) caixa.querySelector("#nivel").oninput = (e) => { op.nivel = Number(e.target.value); caixa.querySelector("output").textContent = op.nivel; salvar(); };
-  caixa.onsubmit = (e) => { e.preventDefault(); lutar(); };
+  caixa.onsubmit = (e) => { e.preventDefault(); lutarLivre(); };
 }
 
 const limitar = (n) => Math.max(1, Math.min(100, Math.round(n)));
 /** Time do treinador já no formato e na dificuldade escolhidos. O principal sempre fica. */
 function rivais(t) {
-  return t.time.slice(-Number(op.formato)).map(([id, nv]) => [id, limitar(nv * DIFICULDADES[op.dificuldade].nivel)]);
+  const cabem = Number(op.formato), completa = DIFICULDADES[op.dificuldade].completa;
+  return timeDoTreinador(dados, t, { dificuldade: op.dificuldade, tamanho: completa ? Math.min(cabem, Math.max(salvo.time.length, 1)) : Math.min(cabem, t.time.length) });
 }
 function nivelDoTime() {
   const t = atual();
@@ -80,21 +86,32 @@ function nivelDoTime() {
   return limitar(t.time.at(-1)[1] + { igual: 0, acima: 5, abaixo: -5 }[op.niveis]);
 }
 
+function lutarLivre() {
+  const t = atual(), dificuldade = op.dificuldade, regra = DIFICULDADES[dificuldade], nivel = nivelDoTime(), escalados = salvo.time.slice(0, Number(op.formato));
+  lutar(tela, dados, {
+    t, dificuldade, pocoes: Number(op.pocoes),
+    meu: () => escalados.map((m) => criarPokemon(dados, { ...m, nivel })),
+    dele: () => (t.time ? prepararRival(dados, rivais(t), dificuldade) : ajuda.sortear(escalados.length).map((m) => criarPokemon(dados, { ...m, nivel: limitar(nivel * regra.nivel), iv: regra.iv }))),
+    voltar: lista,
+    outro: (id) => { escolhido = id; lista(); },
+  });
+}
+
 /* Batalha */
 const ESTADO_COR = { paralysis: "#ffd23e", sleep: "#a794ff", freeze: "#86e4e8", burn: "#ff8551", poison: "#cb84f2" };
 const TEMPO = { perfeito: 1.2, bom: 1.1, normal: 1 };
 const MOLA = "cubic-bezier(.3,1.5,.5,1)";
 
-function lutar() {
+/** Uma batalha inteira. Quem chama diz quem luta e o que acontece depois: a arena livre e a jornada usam a mesma tela. */
+export function lutar(alvo, origem, luta) {
+  tela = alvo; dados = origem;
   sairDaArena();
   const esta = partida;
   document.body.classList.add("lutando");
-  const t = atual(), regra = DIFICULDADES[op.dificuldade], nivel = nivelDoTime();
-  const meu = salvo.time.slice(0, Number(op.formato)).map((m) => criarPokemon(dados, { ...m, nivel }));
-  const dele = t.time ? rivais(t).map(([id, nv]) => criarPokemon(dados, { id, nivel: nv, iv: regra.iv }))
-    : ajuda.sortear(meu.length).map((m) => criarPokemon(dados, { ...m, nivel: limitar(nivel * regra.nivel), iv: regra.iv }));
+  const { t, dificuldade: dif } = luta, regra = DIFICULDADES[dif];
+  const meu = luta.meu(), dele = luta.dele();
   const rivalNome = t.time ? t.nome : "Treinador";
-  const b = new Batalha(dados, [{ nome: "Você", time: meu, pocoes: Number(op.pocoes) }, { nome: rivalNome, time: dele, pocoes: regra.pocoes }]);
+  const b = new Batalha(dados, [{ nome: "Você", time: meu, pocoes: luta.pocoes }, { nome: rivalNome, time: dele, pocoes: regra.pocoes }]);
   const especie = (p) => dados.pokemon[(p.original?.id ?? p.id) - 1];
   const placar = { maior: 0, golpe: "", perfeitos: 0 };
 
@@ -190,6 +207,7 @@ function lutar() {
     if (salvo.som) grito(e.id, 0.18);
     mostrarPlaca(n);
     animar(placa(n), [{ transform: `translateX(${n ? -80 : 80}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: ritmo(380), easing: MOLA });
+    som("bola");
     await animar(bicho(n), [{ transform: "translateY(-46%) scale(.15)", filter: "brightness(9)" }, { transform: "translateY(-30%) scale(1.05)", filter: "brightness(6)", offset: 0.45, easing: "ease-in" }, { transform: "scale(1.12,.84)", filter: "brightness(1.6)", offset: 0.75 }, { transform: "none", filter: "brightness(1)" }], { duration: ritmo(620) });
     if (vivo()) { fx.poeira(base(n)); fx.tremer(3); }
   }
@@ -210,12 +228,13 @@ function lutar() {
         cartaz(e.nome, cor(e.golpe ?? "normal"), "enorme");
         if (salvo.som) grito(especie(b.lados[n].time[v.indice]).id, 0.22);
         animar(bicho(n), Array.from({ length: 13 }, (_, i) => ({ translate: `${i % 2 ? 4 : -4}px 0`, filter: `brightness(${1 + i * 0.09})` })), { duration: ritmo(850) });
+        som("carga");
         await fx.carregar(bicho(n), e.golpe ?? "normal");
         soltarCamera();
         cena.classList.remove("escura");
         fx.clarao("#fff", 0.9);
       }
-      if (e.tipo === "defesa") { fx.escudo(bicho(n)); animar(bicho(n), [{ transform: "none" }, { transform: "scale(1.06,.9)" }, { transform: "none" }], { duration: ritmo(400) }); fala.innerHTML = `${nome(b.lados[n].time[v.indice].nome)} se protegeu!`; await espera(420); }
+      if (e.tipo === "defesa") { som("escudo"); fx.escudo(bicho(n)); animar(bicho(n), [{ transform: "none" }, { transform: "scale(1.06,.9)" }, { transform: "none" }], { duration: ritmo(400) }); fala.innerHTML = `${nome(b.lados[n].time[v.indice].nome)} se protegeu!`; await espera(420); }
       if (e.tipo === "golpe") {
         const s = n ? -1 : 1, alvo = bicho(1 - n), tipo = e.golpe ?? "normal";
         if (e.classe === "status") {
@@ -236,6 +255,7 @@ function lutar() {
           const tipo = e.tipoGolpe ?? "normal", direto = "efeito" in e, forte = e.efeito > 1 || e.critico || e.total;
           if (direto) {
             if (e.protegido) fx.escudo(bicho(n));
+            som(forte ? "forte" : "batida");
             fx.bater(bicho(n), tipo, e.total ? 2 : forte ? 1.45 : e.protegido ? 0.6 : 1);
             if (forte) fx.clarao(cor(tipo), e.total ? 0.8 : 0.35);
             if (n === 1 && e.dano > placar.maior) Object.assign(placar, { maior: e.dano, golpe: ultimoGolpe });
@@ -243,7 +263,7 @@ function lutar() {
             fx.numero(bicho(n), e.dano, avisos, forte ? "#ffe45c" : "#fff", forte);
           } else { fx.numero(bicho(n), e.dano, [], ESTADO_COR[v.estado] ?? "#fff"); animar(bicho(n).firstChild, [{ filter: "brightness(1)" }, { filter: "brightness(3)" }, { filter: "brightness(1)" }], { duration: 260 }); fx.tremer(3); }
           await espera(forte ? 720 : 520);
-        } else if (subiu) { fx.aura(bicho(n), ["#5fe08a", "#d6ffe0"]); await espera(600); }
+        } else if (subiu) { som("cura"); fx.aura(bicho(n), ["#5fe08a", "#d6ffe0"]); await espera(600); }
       }
       if (e.tipo === "estado") { v.estado = e.estado; mostrarPlaca(n); if (e.estado) fx.aura(bicho(n), ESTADO_COR[e.estado], false); }
       if (e.tipo === "transformar") { fx.explodir(fx.ponto(bicho(n)), 40, 300, { cor: "#cb84f2", luz: true }); await figura(n, e.id); }
@@ -252,6 +272,7 @@ function lutar() {
         mostrarPlaca(n);
         const p = especie(b.lados[n].time[v.indice]);
         if (salvo.som) grito(p.id, 0.1);
+        som("desmaio");
         camera(n, 1.12);
         await animar(bicho(n), [{ transform: "none", filter: "brightness(1)", opacity: 1 }, { transform: `rotate(${n ? 9 : -9}deg)`, filter: "brightness(.7)", opacity: 1, offset: 0.5 }, { transform: `translateY(38%) rotate(${n ? 16 : -16}deg)`, filter: "brightness(.5)", opacity: 0 }], { duration: ritmo(820), easing: "ease-in" });
         bicho(n).replaceChildren();
@@ -273,8 +294,8 @@ function lutar() {
     forcaTotal = false;
     const eu = b.ativo(0), rival = b.ativo(1), semPP = !eu.golpes.some((g) => g.ppAtual > 0), cheia = b.lados[0].energia >= 100;
     // O rival decide antes, para a dica valer. Ele não sabe o que você vai escolher.
-    planoRival = decidir(b, op.dificuldade);
-    const plano = intencao(b, planoRival, op.dificuldade);
+    planoRival = decidir(b, dif);
+    const plano = intencao(b, planoRival, dif);
     balao.hidden = !plano;
     if (plano) {
       balao.className = `balao${plano.perigo ? " perigo" : ""}`;
@@ -313,7 +334,7 @@ function lutar() {
       } else if (a === "defender") turno({ tipo: "defender" });
       else if (a === "pocao") turno({ tipo: "pocao" });
       else if (a === "trocar") escolherReserva(true).then((i) => (i === null ? menu() : turno({ tipo: "troca", indice: i })));
-      else if (a === "sair") { sairDaArena(); lista(); }
+      else if (a === "sair") { sairDaArena(); luta.voltar(); }
     };
   }
 
@@ -343,6 +364,7 @@ function lutar() {
         mira.remove();
         if (nota !== "normal") {
           fx.anel(p, nota === "perfeito" ? "#ffe45c" : "#fff", nota === "perfeito" ? 170 : 110);
+          if (nota === "perfeito") som("perfeito");
           if (nota === "perfeito") fx.explodir(p, 26, 340, { cor: "#ffe45c", forma: "estrela", luz: true });
         }
         fala.textContent = { perfeito: "Tempo perfeito! 20% mais dano", bom: "Bom tempo! 10% mais dano", normal: "" }[nota];
@@ -377,7 +399,7 @@ function lutar() {
     await narrar(b.jogar(acao, planoRival));
     if (!vivo()) return;
     if (b.vencedor !== null) return fim();
-    if (b.ativo(1).hp <= 0) await narrar(b.substituir(1, escolherSubstituto(b, op.dificuldade)));
+    if (b.ativo(1).hp <= 0) await narrar(b.substituir(1, escolherSubstituto(b, dif)));
     if (vivo() && b.ativo(0).hp <= 0) {
       const i = await escolherReserva(false);
       limpar();
@@ -388,29 +410,31 @@ function lutar() {
 
   function fim() {
     comandos.inert = false;
-    const ganhou = b.vencedor === 0, dificuldade = DIFICULDADES[op.dificuldade].nome.toLowerCase();
+    const ganhou = b.vencedor === 0, dificuldade = DIFICULDADES[dif].nome.toLowerCase();
     let nova = false;
+    if (ganhou) luta.aoVencer?.(); else luta.aoPerder?.();
     if (ganhou && t.time) {
       const antes = salvo.vitorias[t.id] ?? [];
-      nova = !antes.includes(op.dificuldade);
-      if (nova) { salvo.vitorias[t.id] = [...antes, op.dificuldade]; salvar(); }
+      nova = !antes.includes(dif);
+      if (nova) { salvo.vitorias[t.id] = [...antes, dif]; salvar(); }
     }
-    const i = TREINADORES.indexOf(t), proximo = ganhou && i >= 0 ? TREINADORES[i + 1] : null, time = ganhou ? meu : dele;
+    const i = TREINADORES.indexOf(t), proximo = ganhou && i >= 0 && luta.outro ? TREINADORES[i + 1] : null, time = ganhou ? meu : dele;
     placa(0).hidden = placa(1).hidden = true;
     bicho(0).replaceChildren(); bicho(1).replaceChildren();
     cena.classList.add("final");
     cena.insertAdjacentHTML("beforeend", `<div class="faixa"><strong>${ganhou ? "Vitória!" : "Derrota"}</strong><div class="podio">${time.map((p, k) => `<img class="${p.hp > 0 ? "" : "caido"}" style="--i:${k}" src="${arte(especie(p).id)}" alt="${especie(p).nome}">`).join("")}</div></div>`);
-    if (ganhou) { fx.clarao("#fff", 0.9); fx.confete(); setTimeout(() => vivo() && fx.confete(), 1400); }
+    if (ganhou) { som("vitoria"); fx.clarao("#fff", 0.9); fx.confete(); setTimeout(() => vivo() && fx.confete(), 1400); }
     fala.textContent = "";
     const dado = (valor, texto) => `<div><b>${valor}</b>${texto}</div>`;
-    comandos.innerHTML = `<div class="fim"><h2>${ganhou ? `Você venceu ${rivalNome}` : `${rivalNome} levou essa`}</h2>${nova ? `<p class="medalha"><img src="bola.svg" alt="" width="26" height="26"> Marca do ${dificuldade} conquistada</p>` : ganhou ? "" : "<p>Tente guardar a energia para o Pokémon certo ou defender quando a dele encher.</p>"}<div class="resumo">${dado(b.turno, b.turno === 1 ? "turno" : "turnos")}${dado(`${meu.filter((p) => p.hp > 0).length}/${meu.length}`, "de pé")}${placar.maior ? dado(placar.maior, `maior dano, com ${placar.golpe}`) : ""}${op.tempo ? dado(placar.perfeitos, placar.perfeitos === 1 ? "tempo perfeito" : "tempos perfeitos") : ""}</div><div class="acoes">${proximo ? `<button class="botao" data-f="proximo">Enfrentar ${proximo.nome}</button>` : ""}<button class="botao ${proximo ? "leve" : ""}" data-f="de-novo">Lutar de novo</button><button class="botao leve" data-f="lista">Outro treinador</button></div></div>`;
+    comandos.innerHTML = `<div class="fim"><h2>${ganhou ? `Você venceu ${rivalNome}` : `${rivalNome} levou essa`}</h2>${nova ? `<p class="medalha"><img src="bola.svg" alt="" width="26" height="26"> Marca do ${dificuldade} conquistada</p>` : ganhou ? "" : "<p>Tente guardar a energia para o Pokémon certo ou defender quando a dele encher.</p>"}<div class="resumo">${dado(b.turno, b.turno === 1 ? "turno" : "turnos")}${dado(`${meu.filter((p) => p.hp > 0).length}/${meu.length}`, "de pé")}${placar.maior ? dado(placar.maior, `maior dano, com ${placar.golpe}`) : ""}${op.tempo ? dado(placar.perfeitos, placar.perfeitos === 1 ? "tempo perfeito" : "tempos perfeitos") : ""}</div><div class="acoes">${proximo ? `<button class="botao" data-f="proximo">Enfrentar ${proximo.nome}</button>` : ""}${ganhou && luta.seguir ? `<button class="botao" data-f="seguir">Seguir viagem</button>` : `<button class="botao ${proximo ? "leve" : ""}" data-f="de-novo">${ganhou ? "Lutar de novo" : "Tentar de novo"}</button><button class="botao leve" data-f="lista">${luta.outro ? "Outro treinador" : "Voltar ao mapa"}</button>`}</div></div>`;
     comandos.onclick = (e) => {
       const f = e.target.closest("[data-f]")?.dataset.f;
       if (!f) return;
-      if (f === "de-novo") return lutar();
-      if (f === "proximo") escolhido = proximo.id;
+      if (f === "de-novo") return lutar(alvo, origem, luta);
       sairDaArena();
-      lista();
+      if (f === "seguir") luta.seguir();
+      else if (f === "proximo") luta.outro(proximo.id);
+      else luta.voltar();
     };
   }
 

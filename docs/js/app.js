@@ -1,11 +1,14 @@
 import { eficacia } from "./motor.js";
-import { ATRIBUTOS, ICONES, TIPOS, animar, arte, cor, desenho, golpesPossiveis, golpesSugeridos, grito, nome, salvar, salvo, selo } from "./comum.js";
-import { abrirArena, sairDaArena } from "./arena.js";
+import { ATRIBUTOS, ICONES, TIPOS, animar, arte, cor, desenho, grito, nome, salvar, salvo, selo } from "./comum.js";
+import { abrirArena, lutar, sairDaArena } from "./arena.js";
+import { abrirJornada } from "./jornada.js";
+import { som } from "./sons.js";
+import { analisar, completar, golpesPossiveis, golpesSugeridos, sugerir } from "./times.js";
 
 const tela = document.querySelector("#tela");
 const dados = await fetch("dados.json").then((r) => r.json()).catch(() => null);
 const filtro = { busca: "", tipo: "", ordem: "id" };
-let aberto = 6, brilhante = false, giro = 0, pagina = "pokedex";
+let aberto = salvo.ultimo ?? 1 + Math.floor(Math.random() * 151), brilhante = false, giro = 0, pagina = "jornada";
 const poke = (id) => dados.pokemon[id - 1];
 const doTime = (id) => salvo.time.some((m) => m.id === id);
 const total = (p) => ATRIBUTOS.reduce((s, [a]) => s + p.base[a], 0);
@@ -58,7 +61,8 @@ function grade() {
 }
 
 function abrir(id, rolar = false) {
-  aberto = id;
+  aberto = salvo.ultimo = id;
+  salvar();
   if (pagina !== "pokedex") { location.hash = "pokedex"; return; }
   tela.querySelectorAll(".carta").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id == id));
   palco();
@@ -101,7 +105,7 @@ function palco() {
   caixa.innerHTML = `<div class="cantos"><button class="redondo" id="ouvir" title="Ouvir ${p.nome}">${ICONES.som}</button><button class="redondo" id="shiny" aria-pressed="${brilhante}" title="Ver a versão brilhante">${ICONES.brilho}</button><button class="redondo" id="sorte" title="Mostrar um Pokémon qualquer">${ICONES.sorte}</button></div>
     <button class="redondo vira ant" title="Anterior">${ICONES.antes}</button><button class="redondo vira prox" title="Próximo">${ICONES.depois}</button>
     <div class="retrato"><svg class="selo" viewBox="0 0 100 100" aria-hidden="true" style="transform:${antes ?? "rotate(0deg)"}"><path d="M2 46a48 48 0 0 1 96 0H70a20 20 0 0 0-40 0zM2 54a48 48 0 0 0 96 0H70a20 20 0 0 1-40 0z"/><circle cx="50" cy="50" r="12"/></svg><span class="numero" aria-hidden="true">${numero(p.id)}</span><img class="arte" src="${arte(p.id, brilhante)}" alt="${p.nome}${brilhante ? " brilhante" : ""}"></div>
-    <div class="miolo"><div class="identidade"><div><h2>${nome(p.nome)}</h2><p class="medidas">${p.altura.toLocaleString("pt-BR")} m, ${p.peso.toLocaleString("pt-BR")} kg, total ${total(p)}</p></div><span class="tipos">${p.tipos.map((t) => selo(t)).join("")}</span></div>
+    <div class="miolo"><div class="identidade"><div><h2>${nome(p.nome)}</h2><p class="medidas">${p.altura.toLocaleString("pt-BR")} m, ${p.peso.toLocaleString("pt-BR")} kg</p><p class="medidas" title="HP, ataque, defesa, ataque especial, defesa especial e velocidade somados">Soma dos atributos: <strong>${total(p)}</strong></p></div><span class="tipos">${p.tipos.map((t) => selo(t)).join("")}</span></div>
     <div class="corpo">${radar(p)}<div class="defesas"><div><h3>Sofre mais com</h3><div class="tipos">${lista((v) => v > 1)}</div></div><div><h3>Aguenta bem</h3><div class="tipos">${lista((v) => v < 1) || "Nenhum tipo"}</div></div></div></div>
     <div class="pe"><div class="familia" aria-label="Evoluções">${membros.map((m) => `<button data-id="${m}" title="${poke(m).nome}" ${m === p.id ? "aria-current=true" : ""}><img src="${desenho(m)}" alt="${poke(m).nome}"></button>`).join("")}</div>
     <button class="botao ${dentro ? "leve" : ""}" id="alternar" ${!dentro && cheio ? "disabled" : ""}>${dentro ? "Tirar do time" : cheio ? "Time completo" : "Pôr no time"}</button></div>
@@ -133,24 +137,58 @@ export function sortearTime(quantos = 6) {
   return time;
 }
 
+const cartaSugestao = (x, i) => {
+  const p = poke(x.id), nomes = (l) => l.slice(0, 3).map((t) => TIPOS[t][0]).join(", ");
+  const motivo = x.cobre.length ? `Bate forte em ${nomes(x.cobre)}` : x.segura.length ? `Segura ${nomes(x.segura)}` : "Entre os mais fortes que faltam";
+  return `<button class="sugestao" data-entra="${x.id}" style="--t:${cor(p.tipos[0])};--i:${i}"><img src="${desenho(x.id)}" alt=""><span><strong>${nome(p.nome)}</strong><small>${motivo}</small></span></button>`;
+};
+
 function time() {
-  if (salvo.time.length) pintar(cor(poke(salvo.time[0].id).tipos[0]));
-  tela.innerHTML = `<div class="cabeca"><h2>Meu time</h2><div class="acoes"><button class="botao leve" id="sortear">Sortear um time</button><button class="botao" id="lutar" ${salvo.time.length ? "" : "disabled"}>Ir para a batalha</button></div></div>
+  const vazio = !salvo.time.length, cheio = salvo.time.length >= 6;
+  if (!vazio) pintar(cor(poke(salvo.time[0].id).tipos[0]));
+  const { faltam, sofre } = analisar(dados, salvo.time);
+  tela.innerHTML = `<div class="cabeca"><h2>Meu time</h2><div class="acoes">${salvo.anterior ? `<button class="botao leve" id="desfazer">Voltar ao time de antes</button>` : ""}<button class="botao leve" id="montar">${vazio || cheio ? "Montar um time para mim" : "Completar para mim"}</button><button class="botao" id="lutar" ${vazio ? "disabled" : ""}>Ir para a batalha</button></div></div>
   <div class="time">${Array.from({ length: 6 }, (_, n) => {
     const m = salvo.time[n];
-    if (!m) return `<a class="vaga livre" href="#pokedex" style="--i:${n}"><img src="bola.svg" alt="">Escolher na Pokédex</a>`;
+    if (!m) return `<button class="vaga livre" data-vazia style="--i:${n}"><img src="bola.svg" alt="">Escolher um Pokémon</button>`;
     const p = poke(m.id);
     return `<article class="vaga" style="${duasCores(p)};--i:${n}"><img src="${arte(p.id)}" alt=""><div><h2>${nome(p.nome)}</h2><div class="tipos">${p.tipos.map((t) => selo(t)).join("")}</div><div class="acoes">${n ? `<button data-primeiro="${n}">Começar com ele</button>` : "Entra primeiro"}<button data-tirar="${p.id}">Tirar</button></div></div>
       <div class="golpes">${m.golpes.map((g, i) => `<button data-vaga="${n}" data-i="${i}" title="Trocar este golpe"><i class="ponto" style="--t:${cor(dados.golpes[g].tipo)}"></i>${dados.golpes[g].nome}</button>`).join("")}</div></article>`;
-  }).join("")}</div>${salvo.time.length ? cobertura() : ""}<dialog></dialog>`;
+  }).join("")}</div>
+  ${cheio ? "" : `<section class="sugestoes"><h2>${vazio ? "Bons para começar" : "Combinam com o seu time"}</h2><div>${sugerir(dados, salvo.time).map(cartaSugestao).join("")}</div></section>`}
+  ${vazio ? "" : `<section class="diagnostico"><h2>Como o time está</h2><p>${faltam.length ? `Falta um golpe forte contra ${faltam.map((t) => selo(t)).join(" ")}` : "Você bate forte em todos os tipos."}</p><p>${sofre.length ? `Gente demais sofre com ${sofre.map((t) => selo(t)).join(" ")}` : "Nenhum tipo machuca o time inteiro."}</p></section>${cobertura()}`}<dialog></dialog>`;
   tela.onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.tirar) { alternarNoTime(Number(b.dataset.tirar)); time(); }
+    else if (b.dataset.entra) { alternarNoTime(Number(b.dataset.entra)); som("bola"); time(); }
+    else if ("vazia" in b.dataset) escolherPokemon();
     else if (b.dataset.primeiro) { salvo.time.unshift(...salvo.time.splice(Number(b.dataset.primeiro), 1)); guardar(); time(); }
     else if (b.dataset.vaga) escolherGolpe(Number(b.dataset.vaga), Number(b.dataset.i));
   };
-  tela.querySelector("#sortear").onclick = () => { salvo.time = sortearTime(); guardar(); time(); };
+  tela.querySelector("#montar").onclick = (e) => { e.stopPropagation(); trocarTime(completar(dados, cheio ? [] : salvo.time)); som("bola"); time(); };
+  if (salvo.anterior) tela.querySelector("#desfazer").onclick = (e) => { e.stopPropagation(); [salvo.time, salvo.anterior] = [salvo.anterior, salvo.time]; guardar(); time(); };
   tela.querySelector("#lutar").onclick = () => (location.hash = "batalha");
+}
+
+/** Busca sem sair da tela do time. Sem nada escrito, mostra quem mais ajuda. */
+function escolherPokemon() {
+  const janela = tela.querySelector("dialog");
+  janela.innerHTML = `<header><h2>Quem entra?</h2><button class="botao leve" data-fechar>Fechar</button></header><div class="procura"><input type="search" aria-label="Buscar por nome ou tipo" placeholder="Nome ou tipo, como fogo"></div><div class="achados"></div>`;
+  const simples = (x) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const listar = (texto) => {
+    const b = simples(texto.trim());
+    const lista = b ? dados.pokemon.filter((p) => !doTime(p.id) && (simples(p.nome).includes(b) || p.tipos.some((t) => simples(TIPOS[t][0]).startsWith(b)))).sort((x, y) => total(y) - total(x)) : null;
+    janela.querySelector(".achados").innerHTML = lista ? lista.map((p, i) => `<button class="sugestao" data-entra="${p.id}" style="--t:${cor(p.tipos[0])};--i:${Math.min(i, 12)}"><img src="${desenho(p.id)}" alt="" loading="lazy"><span><strong>${nome(p.nome)}</strong><small>${p.tipos.map((t) => TIPOS[t][0]).join(" e ")}, soma ${total(p)}</small></span></button>`).join("") || `<p class="vazio">Ninguém com esse nome ou tipo.</p>` : sugerir(dados, salvo.time, { quantos: 12 }).map(cartaSugestao).join("");
+  };
+  janela.querySelector("input").oninput = (e) => listar(e.target.value);
+  listar("");
+  janela.onclick = (e) => {
+    const p = e.target.closest("[data-entra]");
+    if (p) { alternarNoTime(Number(p.dataset.entra)); som("bola"); janela.close(); time(); }
+    else if (e.target === janela || e.target.closest("[data-fechar]")) janela.close();
+    e.stopPropagation();
+  };
+  janela.showModal();
 }
 
 function escolherGolpe(vaga, i) {
@@ -209,9 +247,11 @@ function painel() {
 }
 
 /* Navegação */
-const paginas = { pokedex, time, painel, batalha: () => abrirArena(tela, dados, { sortear: sortearTime, pintar, guardar }) };
+/** Troca o time inteiro e guarda o de antes, para dar para voltar atrás. */
+function trocarTime(novo) { if (salvo.time.length) salvo.anterior = salvo.time; salvo.time = novo; guardar(); }
+const paginas = { jornada: () => abrirJornada(tela, dados, { pintar, lutar, trocarTime }), pokedex, time, painel, batalha: () => abrirArena(tela, dados, { sortear: sortearTime, pintar, guardar, montarContra: (rivais) => trocarTime(completar(dados, [], { rivais })) }) };
 function navegar() {
-  pagina = Object.hasOwn(paginas, location.hash.slice(1)) ? location.hash.slice(1) : "pokedex";
+  pagina = Object.hasOwn(paginas, location.hash.slice(1)) ? location.hash.slice(1) : "jornada";
   sairDaArena();
   tela.onclick = tela.onchange = null;
   document.querySelectorAll("nav a").forEach((a) => (a.hash === `#${pagina}` ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
