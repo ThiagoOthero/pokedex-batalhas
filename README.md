@@ -1,6 +1,6 @@
 # Pokédex e batalhas de Kanto
 
-Pokédex dos 151 primeiros Pokémon, com montagem de time e batalha por turnos contra os líderes de ginásio, a Elite dos Quatro e o Blue.
+Pokédex dos 151 primeiros Pokémon, com uma jornada por Kanto, montagem de time e batalha por turnos contra os líderes de ginásio, a Elite dos Quatro e o Blue.
 
 **[Jogar agora](https://thiagoothero.github.io/pokedex-batalhas/)**
 
@@ -8,9 +8,10 @@ Pokédex dos 151 primeiros Pokémon, com montagem de time e batalha por turnos c
 
 ## O que dá para fazer
 
+- **Jornada:** escolher o inicial, vencer os 13 treinadores em ordem, capturar um Pokémon a cada vitória e ver o time subir de nível e evoluir.
 - **Pokédex:** buscar, filtrar por tipo, ordenar por atributo e ver fraquezas e evoluções.
-- **Meu time:** escolher até seis Pokémon e os quatro golpes de cada um, com uma tabela de quem bate forte e quem sofre contra cada tipo.
-- **Batalha:** 13 treinadores ou um sorteado, três dificuldades, formato (completo, 3 contra 3 ou 1 contra 1), nível do time e poções. Cada tipo de treinador tem o seu cenário, e cada tipo de golpe o seu efeito. As vitórias ficam salvas no navegador.
+- **Meu time:** escolher até seis Pokémon e os quatro golpes de cada um, com sugestões de quem combina, o que está faltando e a opção de completar sozinho ou montar um time contra um treinador.
+- **Batalha:** 13 treinadores ou um sorteado, quatro dificuldades, formato (completo, 3 contra 3 ou 1 contra 1), nível do time e poções. Cada tipo de treinador tem o seu cenário, e cada tipo de golpe o seu efeito. As vitórias ficam salvas no navegador.
 - **Números:** média dos atributos por tipo, os maiores em cada um e os 151 Pokémon num gráfico de dispersão.
 
 Funciona no computador e no celular, em pé ou deitado.
@@ -22,7 +23,9 @@ Além de escolher o golpe, dá para:
 - **Encher a energia** batendo e apanhando, e gastar tudo num golpe total, 60% mais forte e que não erra.
 - **Defender**, que corta 60% do dano e carrega energia, mas não vale duas vezes seguidas.
 - **Acertar o tempo:** um anel fecha sobre o alvo, e tocar na hora certa dá até 20% a mais de dano.
-- **Ler o rival:** no fácil ele mostra o golpe, no normal só o plano e no difícil nada.
+- **Ler o rival:** no fácil ele mostra o golpe, no normal só o plano, e no difícil e no mestre nada.
+
+![Escolha do Pokémon inicial na Jornada](imagens/jornada.jpg)
 
 ![Pokédex com a ficha do Charizard](imagens/pokedex.jpg)
 
@@ -33,13 +36,18 @@ Além de escolher o golpe, dá para:
 | [`etl/baixar.py`](etl/baixar.py) | Lê a PokéAPI, guarda as respostas em cache e gera `docs/dados.json`, com 75 KB |
 | [`docs/js/motor.js`](docs/js/motor.js) | Regras da batalha, sem nada de tela: recebe as ações do turno e devolve o que aconteceu |
 | [`docs/js/rival.js`](docs/js/rival.js) | Decisões do treinador adversário em cada dificuldade |
+| [`docs/js/times.js`](docs/js/times.js) | Sugestões de time, reforços dos rivais, capturas e evoluções |
+| [`docs/js/jornada.js`](docs/js/jornada.js) | Modo Jornada |
+| [`docs/js/sons.js`](docs/js/sons.js) | Efeitos sonoros gerados na hora, sem arquivo de áudio |
 | [`docs/js/cenarios.js`](docs/js/cenarios.js) | Os 14 cenários, desenhados em SVG |
 | [`docs/js/efeitos.js`](docs/js/efeitos.js) | Efeitos dos golpes, em canvas |
 | [`docs/js/arena.js`](docs/js/arena.js) e [`app.js`](docs/js/app.js) | Telas |
 
 O motor usa a fórmula de dano dos jogos, com tipos, golpe crítico, prioridade, precisão, estágios de atributo, paralisia, sono, congelamento, queimadura, veneno e confusão.
 
-Na dificuldade fácil o rival quase sorteia os golpes. Na difícil ele calcula o dano de cada um, usa golpes de estado, toma poção e troca de Pokémon quando o confronto está ruim. Em 390 batalhas simuladas nos testes, com times sorteados e um jogador que usa energia e defesa, o rival vence por volta de 2% no fácil, 36% no normal e 72% no difícil.
+Na dificuldade fácil o rival usa o time original e erra bastante. Do normal para cima ele completa o time e escolhe golpes melhores. No difícil e no mestre ele também calcula o dano de cada golpe, toma poção, defende e troca de Pokémon quando o confronto está ruim.
+
+Em 260 batalhas simuladas por dificuldade, com um time de seis equilibrado e no mesmo nível do treinador, o rival não vence nenhuma no fácil, 26% no normal, 63% no difícil e 86% no mestre. Com um time montado contra ele, cai para 11%, 37% e 68%.
 
 ## O que ficou de fora
 
