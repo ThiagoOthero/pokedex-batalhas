@@ -9,7 +9,7 @@ Pokédex dos 151 primeiros Pokémon, com montagem de time e batalha por turnos c
 ## O que dá para fazer
 
 - **Jornada:** escolher o inicial, capturar Pokémon em nove lugares de Kanto, enfrentar os 13 treinadores em ordem e ver o time evoluir.
-- **Pokédex:** buscar, filtrar por tipo, ordenar por atributo e ver fraquezas e evoluções.
+- **Pokédex:** buscar, filtrar por tipo, ordenar por atributo e ver fraquezas, resistências, imunidades e evoluções.
 - **Meu time:** escolher até seis Pokémon e os quatro golpes de cada um, com sugestões de quem combina, o que está faltando e a opção de completar sozinho ou montar um time contra um treinador.
 - **Batalha:** 13 treinadores ou um sorteado, quatro dificuldades, formato (completo, 3 contra 3 ou 1 contra 1), nível do time e poções. Cada tipo de treinador tem o seu cenário, e cada tipo de golpe o seu efeito. As vitórias ficam salvas no navegador.
 - **Números:** média dos atributos por tipo, os maiores em cada um e os 151 Pokémon num gráfico de dispersão.
@@ -20,7 +20,7 @@ Funciona no computador e no celular, em pé ou deitado.
 
 Além de escolher o golpe, dá para:
 
-- **Encher a energia** batendo e apanhando, e gastar tudo num golpe total, 60% mais forte e que não erra.
+- **Encher a energia** causando e recebendo dano, e gastar tudo num golpe total, 60% mais forte e que não erra.
 - **Defender**, que corta 60% do dano e carrega energia, mas não vale duas vezes seguidas.
 - **Acertar o tempo:** um anel fecha sobre o alvo, e tocar na hora certa dá até 20% a mais de dano.
 - **Atacar primeiro:** você abre a batalha, e depois começa quem tem mais velocidade. Ninguém começa mais de dois turnos seguidos, e a tela avisa de quem é a vez.
