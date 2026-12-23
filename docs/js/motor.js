@@ -72,6 +72,8 @@ export class Batalha {
     this.lados = lados.map((lado) => ({ ...lado, ativo: 0, pocoes: lado.pocoes ?? 0, energia: 0, defendeu: -1 }));
     this.vencedor = null;
     this.turno = 0;
+    this.ultimoPrimeiro = null;
+    this.seguidas = 0;
     this.eventos = [];
   }
 
@@ -98,10 +100,13 @@ export class Batalha {
   jogar(acaoJogador, acaoRival) {
     if (this.vencedor !== null) return [];
     if ([acaoJogador, acaoRival].some((a, lado) => a.tipo === "defender" && !this.podeDefender(lado))) throw new Error("Não dá para defender duas vezes seguidas");
+    const vez = this.primeiro();
+    this.seguidas = vez === this.ultimoPrimeiro ? this.seguidas + 1 : 1;
+    this.ultimoPrimeiro = vez;
     this.turno++;
     const acoes = [acaoJogador, acaoRival].map((acao, lado) => ({ ...acao, lado }));
     for (const acao of acoes) acao.golpe = acao.tipo === "golpe" ? this.golpeEscolhido(acao) : null;
-    acoes.sort((x, y) => this.ordem(y) - this.ordem(x) || velocidadeAtual(this.ativo(y.lado)) - velocidadeAtual(this.ativo(x.lado)) || this.sorte() - 0.5);
+    acoes.sort((x, y) => this.ordem(y) - this.ordem(x) || (x.lado === vez ? -1 : 1));
 
     for (const acao of acoes) {
       if (this.vencedor !== null) break;
@@ -112,6 +117,17 @@ export class Batalha {
     }
     if (this.vencedor === null) this.fimDoTurno();
     return this.colher();
+  }
+
+  /**
+   * Quem ataca primeiro no próximo turno. O lado 0 abre a batalha; depois vale a velocidade,
+   * mas ninguém começa mais de dois turnos seguidos. Golpes com prioridade continuam passando na frente.
+   */
+  primeiro() {
+    if (this.turno === 0) return 0;
+    const outro = 1 - this.ultimoPrimeiro, [eu, rival] = [0, 1].map((lado) => velocidadeAtual(this.ativo(lado)));
+    if (this.seguidas >= 2 || eu === rival) return outro;
+    return eu > rival ? 0 : 1;
   }
 
   ordem(acao) { return acao.tipo === "golpe" ? acao.golpe.prioridade : acao.tipo === "defender" ? 9 : 10; }

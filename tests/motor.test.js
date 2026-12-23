@@ -156,3 +156,12 @@ test("toda batalha termina, e no difícil o rival ganha mais", () => {
   console.log("vitórias do rival em 390:", vitorias);
   assert.ok(vitorias.facil < vitorias.normal && vitorias.normal < vitorias.dificil);
 });
+
+test("você abre a batalha e ninguém começa mais de dois turnos seguidos", () => {
+  // Snorlax é bem mais lento que Electrode: só pela velocidade, nunca começaria.
+  const time = (id) => [{ ...criarPokemon(dados, { id, nivel: 50 }), hp: 99999, hpMax: 99999 }];
+  const b = new Batalha(dados, [{ nome: "A", time: time(143), pocoes: 0 }, { nome: "B", time: time(101), pocoes: 0 }], () => 0.5);
+  const vezes = [];
+  for (let i = 0; i < 7; i++) { vezes.push(b.primeiro()); b.jogar({ tipo: "defender" }, { tipo: "golpe", indice: 0 }); b.lados[0].defendeu = -9; }
+  assert.deepEqual(vezes, [0, 1, 1, 0, 1, 1, 0]);
+});
