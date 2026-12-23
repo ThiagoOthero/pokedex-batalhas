@@ -51,22 +51,26 @@ function opcoes() {
   const grupo = (campo, titulo, itens, texto = "") => `<fieldset><legend>${titulo}</legend><div class="escolha">${itens.map(([v, n]) => `<label><input type="radio" name="${campo}" value="${v}" ${String(op[campo]) === v ? "checked" : ""}><span>${n}</span></label>`).join("")}</div>${texto && `<p class="ajuda">${texto}</p>`}</fieldset>`;
   const caixa = tela.querySelector(".opcoes");
   caixa.innerHTML = `<div><h2>${t.time ? `Contra ${t.nome}` : "Treinador sorteado"}</h2>${t.time ? `<div class="fila">${rivais(t).map(([id, nv]) => `<img src="${desenho(id)}" alt="${dados.pokemon[id - 1].nome}" title="${dados.pokemon[id - 1].nome}, nível ${nv}">`).join("")}</div>` : `<p class="ajuda">O time só aparece quando a batalha começa.</p>`}</div>
-  ${t.time ? `<button type="button" class="botao leve" id="contra">Montar um time contra ${t.nome}</button>` : ""}
+  <div class="meus"><strong>Seu time</strong><div class="fila">${salvo.time.map((m, i) => { const n = dados.pokemon[m.id - 1].nome; return `<button type="button" class="tirar ${i < Number(op.formato) ? "" : "fora"}" data-tirar="${m.id}" title="Tirar ${n} do time" aria-label="Tirar ${n} do time"><img src="${desenho(m.id)}" alt=""><i>${ICONES.fechar}</i></button>`; }).join("")}</div></div>
+  <div class="iniciar"><button class="botao">Batalhar</button>${t.time ? `<button type="button" class="botao leve" id="contra">Montar um time contra ${t.nome}</button>` : ""}</div>
   ${grupo("dificuldade", "Dificuldade", Object.entries(DIFICULDADES).map(([k, d]) => [k, d.nome]), DIFICULDADES[op.dificuldade].descricao)}
   ${grupo("formato", "Formato", [["6", "Completo"], ["3", "3 contra 3"], ["1", "1 contra 1"]])}
   ${t.time ? grupo("niveis", "Nível do meu time", [["igual", "Igual"], ["acima", "+5"], ["abaixo", "\u22125"], ["livre", "Escolher"]], livre ? "" : `Seu time luta no nível ${nivelDoTime()}.`) : ""}
   ${livre ? `<label><strong>Nível</strong><output>${op.nivel}</output><input type="range" id="nivel" min="5" max="100" value="${op.nivel}"></label>` : ""}
   ${grupo("pocoes", "Poções", [["0", "Nenhuma"], ["2", "2"], ["5", "5"]])}
   <label class="troca"><input type="checkbox" id="dicas" ${op.dicas ? "checked" : ""}> Mostrar se o golpe é eficaz</label>
-  <label class="troca"><input type="checkbox" id="tempo" ${op.tempo ? "checked" : ""}> Bônus por acertar o tempo</label>
-  <div class="meus"><strong>Seu time</strong><div class="fila">${salvo.time.slice(0, Number(op.formato)).map((m) => `<img src="${desenho(m.id)}" alt="${dados.pokemon[m.id - 1].nome}" title="${dados.pokemon[m.id - 1].nome}">`).join("")}</div></div>
-  <button class="botao">Batalhar</button>`;
+  <label class="troca"><input type="checkbox" id="tempo" ${op.tempo ? "checked" : ""}> Bônus por acertar o tempo</label>`;
   caixa.onchange = (e) => {
     if (e.target.id === "nivel") return;
     if (e.target.type === "checkbox") op[e.target.id] = e.target.checked;
     else op[e.target.name] = e.target.value;
     salvar();
     if (e.target.type === "radio") { const foco = `input[name="${e.target.name}"]:checked`; opcoes(); caixa.querySelector(foco).focus(); }
+  };
+  caixa.querySelector(".meus").onclick = (e) => {
+    const b = e.target.closest("[data-tirar]"); if (!b) return;
+    ajuda.tirar(Number(b.dataset.tirar));
+    if (salvo.time.length) opcoes(); else abrirArena(tela, dados, ajuda);
   };
   if (t.time) caixa.querySelector("#contra").onclick = () => { ajuda.montarContra(timeDoTreinador(dados, t, { dificuldade: op.dificuldade, tamanho: 6 })); som("bola"); opcoes(); };
   if (livre) caixa.querySelector("#nivel").oninput = (e) => { op.nivel = Number(e.target.value); caixa.querySelector("output").textContent = op.nivel; salvar(); };
@@ -302,7 +306,8 @@ export function lutar(alvo, origem, luta) {
       balao.innerHTML = `${plano.tipo ? `<i class="ponto" style="--t:${cor(plano.tipo)}"></i>` : ""}${plano.texto}`;
       animar(balao, [{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 300, easing: MOLA });
     }
-    fala.innerHTML = `O que ${nome(eu.nome)} vai fazer?`;
+    const vez = `Seu turno <small>${b.primeiro() === 0 ? "Você ataca primeiro" : `${nome(rival.nome)} ataca primeiro`}</small>`;
+    fala.innerHTML = vez;
     const dica = (g) => {
       if (!op.dicas || !g.poder) return "";
       const v = eficacia(dados.tipos, g.tipo, rival.tipos);
@@ -329,7 +334,7 @@ export function lutar(alvo, origem, luta) {
         e.target.closest("button").setAttribute("aria-pressed", forcaTotal);
         comandos.querySelectorAll("[data-truque]").forEach((x) => (x.disabled = forcaTotal || !eu.golpes[x.dataset.g].ppAtual));
         comandos.querySelectorAll(".poder").forEach((x) => (x.textContent = Math.round(x.dataset.p * (forcaTotal ? FORCA_TOTAL : 1))));
-        fala.textContent = forcaTotal ? "Escolha o golpe" : `O que ${eu.nome} vai fazer?`;
+        fala.innerHTML = forcaTotal ? "Escolha o golpe" : vez;
         if (forcaTotal) fx.tipoAura(bicho(0), eu.tipos[0]);
       } else if (a === "defender") turno({ tipo: "defender" });
       else if (a === "pocao") turno({ tipo: "pocao" });

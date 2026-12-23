@@ -22,6 +22,8 @@ function alternarNoTime(id) {
   else if (salvo.time.length < 6) salvo.time.push({ id, golpes: golpesSugeridos(dados, poke(id)) });
   guardar();
 }
+/** Tira do time e guarda o de antes, para um clique errado ter volta. */
+function tirarDoTime(id) { salvo.anterior = [...salvo.time]; alternarNoTime(id); }
 function guardar() {
   salvar();
   document.querySelector("#conta").textContent = salvo.time.length ? `${salvo.time.length}/6` : "";
@@ -152,14 +154,14 @@ function time() {
     const m = salvo.time[n];
     if (!m) return `<button class="vaga livre" data-vazia style="--i:${n}"><img src="bola.svg" alt="">Escolher um Pokémon</button>`;
     const p = poke(m.id);
-    return `<article class="vaga" style="${duasCores(p)};--i:${n}"><img src="${arte(p.id)}" alt=""><div><h2>${nome(p.nome)}</h2><div class="tipos">${p.tipos.map((t) => selo(t)).join("")}</div><div class="acoes">${n ? `<button data-primeiro="${n}">Começar com ele</button>` : "Entra primeiro"}<button data-tirar="${p.id}">Tirar</button></div></div>
+    return `<article class="vaga" style="${duasCores(p)};--i:${n}"><button class="tirar" data-tirar="${p.id}" title="Tirar ${p.nome} do time" aria-label="Tirar ${p.nome} do time"><img src="${arte(p.id)}" alt=""><i>${ICONES.fechar}</i></button><div><h2>${nome(p.nome)}</h2><div class="tipos">${p.tipos.map((t) => selo(t)).join("")}</div><div class="acoes">${n ? `<button data-primeiro="${n}">Começar com ele</button>` : "Entra primeiro"}</div></div>
       <div class="golpes">${m.golpes.map((g, i) => `<button data-vaga="${n}" data-i="${i}" title="Trocar este golpe"><i class="ponto" style="--t:${cor(dados.golpes[g].tipo)}"></i>${dados.golpes[g].nome}</button>`).join("")}</div></article>`;
   }).join("")}</div>
   ${cheio ? "" : `<section class="sugestoes"><h2>${vazio ? "Sugestões" : "Sugestões para o seu time"}</h2><div>${sugerir(dados, salvo.time).map(cartaSugestao).join("")}</div></section>`}
   ${vazio ? "" : `<section class="diagnostico"><h2>Pontos fracos do time</h2><p>${faltam.length ? `Sem golpe super eficaz contra ${faltam.map((t) => selo(t)).join(" ")}` : "O time tem golpe super eficaz contra todos os tipos."}</p><p>${sofre.length ? `Fraqueza repetida no time: ${sofre.map((t) => selo(t)).join(" ")}` : "Nenhuma fraqueza repetida no time."}</p></section>${cobertura()}`}<dialog></dialog>`;
   tela.onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.tirar) { alternarNoTime(Number(b.dataset.tirar)); time(); }
+    if (b.dataset.tirar) { tirarDoTime(Number(b.dataset.tirar)); time(); }
     else if (b.dataset.entra) { alternarNoTime(Number(b.dataset.entra)); som("bola"); time(); }
     else if ("vazia" in b.dataset) escolherPokemon();
     else if (b.dataset.primeiro) { salvo.time.unshift(...salvo.time.splice(Number(b.dataset.primeiro), 1)); guardar(); time(); }
@@ -249,7 +251,7 @@ function painel() {
 /* Navegação */
 /** Troca o time inteiro e guarda o de antes, para dar para voltar atrás. */
 function trocarTime(novo) { if (salvo.time.length) salvo.anterior = salvo.time; salvo.time = novo; guardar(); }
-const paginas = { jornada: () => abrirJornada(tela, dados, { pintar, lutar, trocarTime }), pokedex, time, painel, batalha: () => abrirArena(tela, dados, { sortear: sortearTime, pintar, guardar, montarContra: (rivais) => trocarTime(completar(dados, [], { rivais })) }) };
+const paginas = { jornada: () => abrirJornada(tela, dados, { pintar, lutar, trocarTime }), pokedex, time, painel, batalha: () => abrirArena(tela, dados, { sortear: sortearTime, pintar, guardar, tirar: tirarDoTime, montarContra: (rivais) => trocarTime(completar(dados, [], { rivais })) }) };
 function navegar() {
   pagina = Object.hasOwn(paginas, location.hash.slice(1)) ? location.hash.slice(1) : "pokedex";
   sairDaArena();

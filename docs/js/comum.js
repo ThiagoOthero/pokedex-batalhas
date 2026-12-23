@@ -23,6 +23,7 @@ export const ICONES = {
   escudo: traco('<path d="M12 3.5 5 6v6c0 4.5 3 7.3 7 8.5 4-1.2 7-4 7-8.5V6z"/>'),
   troca: traco('<path d="M4 8.5h14l-3.5-3.5M20 15.5H6l3.5 3.5"/>'),
   pocao: traco('<path d="M10 3.5h4M10.5 3.5v5L6 16.5a2.7 2.7 0 0 0 2.4 4h7.2a2.7 2.7 0 0 0 2.4-4l-4.5-8v-5M8 14h8"/>'),
+  fechar: traco('<path d="m6.5 6.5 11 11m0-11-11 11"/>'),
   antes: traco('<path d="m14.5 6-6 6 6 6"/>'),
   depois: traco('<path d="m9.5 6 6 6-6 6"/>'),
 };
