@@ -4,14 +4,25 @@ Pokédex dos 151 primeiros Pokémon, com montagem de time e batalha por turnos c
 
 **[Jogar agora](https://thiagoothero.github.io/pokedex-batalhas/)**
 
-![Batalha entre Charizard e Arcanine](imagens/batalha.jpg)
+![Charizard usa Overheat no Ponyta do Blaine, com um vulcão ao fundo](imagens/batalha.jpg)
 
 ## O que dá para fazer
 
 - **Pokédex:** buscar, filtrar por tipo, ordenar por atributo e ver fraquezas e evoluções.
 - **Meu time:** escolher até seis Pokémon e os quatro golpes de cada um, com uma tabela de quem bate forte e quem sofre contra cada tipo.
-- **Batalha:** 13 treinadores ou um sorteado, três dificuldades, formato (completo, 3 contra 3 ou 1 contra 1), nível do time e poções. As vitórias ficam salvas no navegador.
-- **Painel:** média dos atributos por tipo, os maiores em cada um e os 151 Pokémon num gráfico de dispersão.
+- **Batalha:** 13 treinadores ou um sorteado, três dificuldades, formato (completo, 3 contra 3 ou 1 contra 1), nível do time e poções. Cada tipo de treinador tem o seu cenário, e cada tipo de golpe o seu efeito. As vitórias ficam salvas no navegador.
+- **Números:** média dos atributos por tipo, os maiores em cada um e os 151 Pokémon num gráfico de dispersão.
+
+Funciona no computador e no celular, em pé ou deitado.
+
+## A batalha
+
+Além de escolher o golpe, dá para:
+
+- **Encher a energia** batendo e apanhando, e gastar tudo num golpe total, 60% mais forte e que não erra.
+- **Defender**, que corta 60% do dano e carrega energia, mas não vale duas vezes seguidas.
+- **Acertar o tempo:** um anel fecha sobre o alvo, e tocar na hora certa dá até 20% a mais de dano.
+- **Ler o rival:** no fácil ele mostra o golpe, no normal só o plano e no difícil nada.
 
 ![Pokédex com a ficha do Charizard](imagens/pokedex.jpg)
 
@@ -22,11 +33,13 @@ Pokédex dos 151 primeiros Pokémon, com montagem de time e batalha por turnos c
 | [`etl/baixar.py`](etl/baixar.py) | Lê a PokéAPI, guarda as respostas em cache e gera `docs/dados.json`, com 75 KB |
 | [`docs/js/motor.js`](docs/js/motor.js) | Regras da batalha, sem nada de tela: recebe as ações do turno e devolve o que aconteceu |
 | [`docs/js/rival.js`](docs/js/rival.js) | Decisões do treinador adversário em cada dificuldade |
+| [`docs/js/cenarios.js`](docs/js/cenarios.js) | Os 14 cenários, desenhados em SVG |
+| [`docs/js/efeitos.js`](docs/js/efeitos.js) | Efeitos dos golpes, em canvas |
 | [`docs/js/arena.js`](docs/js/arena.js) e [`app.js`](docs/js/app.js) | Telas |
 
 O motor usa a fórmula de dano dos jogos, com tipos, golpe crítico, prioridade, precisão, estágios de atributo, paralisia, sono, congelamento, queimadura, veneno e confusão.
 
-Na dificuldade fácil o rival quase sorteia os golpes. Na difícil ele calcula o dano de cada um, usa golpes de estado, toma poção e troca de Pokémon quando o confronto está ruim. Em 390 batalhas simuladas nos testes, com times sorteados, o rival vence por volta de 3% no fácil, 31% no normal e 68% no difícil.
+Na dificuldade fácil o rival quase sorteia os golpes. Na difícil ele calcula o dano de cada um, usa golpes de estado, toma poção e troca de Pokémon quando o confronto está ruim. Em 390 batalhas simuladas nos testes, com times sorteados e um jogador que usa energia e defesa, o rival vence por volta de 2% no fácil, 36% no normal e 72% no difícil.
 
 ## O que ficou de fora
 
