@@ -1,6 +1,6 @@
 # Pokédex e batalhas de Kanto
 
-Pokédex dos 151 primeiros Pokémon, com uma jornada por Kanto, montagem de time e batalha por turnos contra os líderes de ginásio, a Elite dos Quatro e o Blue.
+Pokédex dos 151 primeiros Pokémon, com montagem de time e batalha por turnos contra os líderes de ginásio, a Elite dos Quatro e o Blue.
 
 **[Jogar agora](https://thiagoothero.github.io/pokedex-batalhas/)**
 
@@ -8,10 +8,10 @@ Pokédex dos 151 primeiros Pokémon, com uma jornada por Kanto, montagem de time
 
 ## O que dá para fazer
 
-- **Jornada:** escolher o inicial, vencer os 13 treinadores em ordem, capturar um Pokémon a cada vitória e ver o time subir de nível e evoluir.
 - **Pokédex:** buscar, filtrar por tipo, ordenar por atributo e ver fraquezas e evoluções.
 - **Meu time:** escolher até seis Pokémon e os quatro golpes de cada um, com sugestões de quem combina, o que está faltando e a opção de completar sozinho ou montar um time contra um treinador.
 - **Batalha:** 13 treinadores ou um sorteado, quatro dificuldades, formato (completo, 3 contra 3 ou 1 contra 1), nível do time e poções. Cada tipo de treinador tem o seu cenário, e cada tipo de golpe o seu efeito. As vitórias ficam salvas no navegador.
+- **Jornada:** modo extra em que você começa com um inicial, enfrenta os 13 treinadores em ordem e captura um Pokémon a cada vitória.
 - **Números:** média dos atributos por tipo, os maiores em cada um e os 151 Pokémon num gráfico de dispersão.
 
 Funciona no computador e no celular, em pé ou deitado.
@@ -24,8 +24,6 @@ Além de escolher o golpe, dá para:
 - **Defender**, que corta 60% do dano e carrega energia, mas não vale duas vezes seguidas.
 - **Acertar o tempo:** um anel fecha sobre o alvo, e tocar na hora certa dá até 20% a mais de dano.
 - **Ler o rival:** no fácil ele mostra o golpe, no normal só o plano, e no difícil e no mestre nada.
-
-![Escolha do Pokémon inicial na Jornada](imagens/jornada.jpg)
 
 ![Pokédex com a ficha do Charizard](imagens/pokedex.jpg)
 
