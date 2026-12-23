@@ -23,6 +23,7 @@ Além de escolher o golpe, dá para:
 - **Encher a energia** batendo e apanhando, e gastar tudo num golpe total, 60% mais forte e que não erra.
 - **Defender**, que corta 60% do dano e carrega energia, mas não vale duas vezes seguidas.
 - **Acertar o tempo:** um anel fecha sobre o alvo, e tocar na hora certa dá até 20% a mais de dano.
+- **Atacar primeiro:** você abre a batalha, e depois começa quem tem mais velocidade. Ninguém começa mais de dois turnos seguidos, e a tela avisa de quem é a vez.
 - **Ler o rival:** no fácil ele mostra o golpe, no normal só o plano, e no difícil e no mestre nada.
 
 ![Pokédex com a ficha do Charizard](imagens/pokedex.jpg)
@@ -45,7 +46,7 @@ O motor usa a fórmula de dano dos jogos, com tipos, golpe crítico, prioridade,
 
 Na dificuldade fácil o rival usa o time original e erra bastante. Do normal para cima ele completa o time e escolhe golpes melhores. No difícil e no mestre ele também calcula o dano de cada golpe, toma poção, defende e troca de Pokémon quando o confronto está ruim.
 
-Em 260 batalhas simuladas por dificuldade, com um time de seis equilibrado e no mesmo nível do treinador, o rival não vence nenhuma no fácil, 26% no normal, 63% no difícil e 86% no mestre. Com um time montado contra ele, cai para 11%, 37% e 68%.
+Em 260 batalhas simuladas por dificuldade, com um time de seis equilibrado e no mesmo nível do treinador, o rival não vence nenhuma no fácil, 30% no normal, 57% no difícil e 83% no mestre. Com um time montado contra ele, cai para 10%, 37% e 64%.
 
 ## O que ficou de fora
 
