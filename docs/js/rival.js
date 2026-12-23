@@ -2,9 +2,10 @@
 import { calcularDano, eficacia } from "./motor.js";
 
 export const DIFICULDADES = {
-  facil: { nome: "Fácil", descricao: "Níveis 15% menores, golpes quase ao acaso, e você vê o que vem", nivel: 0.85, iv: 10, acerto: 0.25, tempo: 1, total: 0.3, defesa: 0 },
-  normal: { nome: "Normal", descricao: "Times originais, e você vê só se vem ataque ou defesa", nivel: 1, iv: 20, acerto: 0.7, tempo: 1.05, total: 0.7, defesa: 0.2 },
-  dificil: { nome: "Difícil", descricao: "Níveis 10% maiores, troca, cura e não mostra o que vai fazer", nivel: 1.1, iv: 31, acerto: 1, tempo: 1.1, total: 1, defesa: 0.5, tatico: true, pocoes: 2 },
+  facil: { nome: "Fácil", descricao: "O time original do treinador, e ele erra bastante. Você vê o golpe que vem.", nivel: 1, iv: 15, acerto: 0.6, tempo: 1, total: 0.5, defesa: 0, golpes: true },
+  normal: { nome: "Normal", descricao: "Ele completa o time até o tamanho do seu e usa golpes bons. Você vê só o plano.", nivel: 1.05, iv: 31, acerto: 0.85, tempo: 1.05, total: 0.9, defesa: 0.3, completa: true, golpes: true, pocoes: 1 },
+  dificil: { nome: "Difícil", descricao: "Níveis 10% maiores. Troca, cura, defende e não mostra o que vai fazer.", nivel: 1.1, iv: 31, acerto: 1, tempo: 1.1, total: 1, defesa: 0.5, completa: true, golpes: true, tatico: true, pocoes: 2 },
+  mestre: { nome: "Mestre", descricao: "Níveis 16% maiores e nenhum erro. Vá com um time pensado para ele.", nivel: 1.16, iv: 31, acerto: 1, tempo: 1.2, total: 1, defesa: 0.75, completa: true, golpes: true, tatico: true, pocoes: 3 },
 };
 
 /** Fração da vida do alvo que o golpe tira em média, já contando a chance de errar. */
@@ -80,7 +81,7 @@ export function decidir(batalha, dificuldade) {
 
 /** O que o jogador consegue ler do próximo passo do rival. No difícil, nada. */
 export function intencao(batalha, acao, dificuldade) {
-  if (dificuldade === "dificil") return null;
+  if (DIFICULDADES[dificuldade].tatico) return null;
   if (acao.tipo === "defender") return { texto: "Vai se defender" };
   if (acao.tipo === "troca") return { texto: "Vai trocar" };
   if (acao.tipo === "pocao") return { texto: "Vai usar poção" };

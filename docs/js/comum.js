@@ -35,7 +35,7 @@ export function animar(el, quadros, opcoes) {
 }
 export const parado = () => calmo.matches;
 
-const PADRAO = { time: [], vitorias: {}, som: true, rapido: false, opcoes: { dificuldade: "normal", formato: "6", niveis: "igual", nivel: 50, pocoes: "2", dicas: true, tempo: true } };
+const PADRAO = { time: [], vitorias: {}, jornada: null, ultimo: null, anterior: null, som: true, rapido: false, opcoes: { dificuldade: "normal", formato: "6", niveis: "igual", nivel: 50, pocoes: "2", dicas: true, tempo: true } };
 export const salvo = (() => {
   try { const lido = JSON.parse(localStorage.getItem("pokedex")) ?? {}; return { ...PADRAO, ...lido, opcoes: { ...PADRAO.opcoes, ...lido.opcoes } }; }
   catch { return structuredClone(PADRAO); }
@@ -50,20 +50,4 @@ export function grito(id, volume = 0.35) {
   tocando = new Audio(`https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${id}.ogg`);
   tocando.volume = volume;
   tocando.play().catch(() => {});
-}
-
-export const golpesPossiveis = (p) => [...new Set([...p.nivel.map((x) => x[1]), ...p.outros])];
-
-/** Até quatro golpes fortes, um por tipo, com preferência para os do tipo do Pokémon. */
-export function golpesSugeridos(dados, p) {
-  const nota = (g) => {
-    const ataque = g.classe === "physical" ? p.base.ataque : p.base.ataqueEsp;
-    const media = g.efeito.vezes ? (g.efeito.vezes[0] + g.efeito.vezes[1]) / 2 : 1;
-    return g.poder * media * ((g.precisao ?? 100) / 100) * ataque * (p.tipos.includes(g.tipo) ? 1.5 : 1);
-  };
-  const lista = golpesPossiveis(p).sort((a, b) => nota(dados.golpes[b]) - nota(dados.golpes[a]));
-  const escolhidos = [], tipos = new Set();
-  for (const id of lista) if (escolhidos.length < 4 && dados.golpes[id].poder && !tipos.has(dados.golpes[id].tipo)) { escolhidos.push(id); tipos.add(dados.golpes[id].tipo); }
-  for (const id of lista) if (escolhidos.length < 4 && !escolhidos.includes(id)) escolhidos.push(id);
-  return escolhidos;
 }

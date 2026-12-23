@@ -118,7 +118,7 @@ test("acertar o tempo aumenta o dano", () => {
 
 test("o rival mostra o golpe no fácil, só o plano no normal e nada no difícil", () => {
   const b = duelo(poke(9, 50, "Surf"), poke(26, 50, "Thunderbolt")), ler = (d) => intencao(b, usar(), d)?.texto;
-  assert.deepEqual(["facil", "normal", "dificil"].map(ler), ["Thunderbolt", "Vai atacar", undefined]);
+  assert.deepEqual(["facil", "normal", "dificil", "mestre"].map(ler), ["Thunderbolt", "Vai atacar", undefined, undefined]);
 });
 
 test("no difícil o rival escolhe o golpe super eficaz", () => {
