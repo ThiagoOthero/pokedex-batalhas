@@ -2,9 +2,9 @@
 import { calcularDano, eficacia } from "./motor.js";
 
 export const DIFICULDADES = {
-  facil: { nome: "Fácil", descricao: "Níveis 15% menores e golpes quase ao acaso", nivel: 0.85, iv: 10, acerto: 0.25 },
-  normal: { nome: "Normal", descricao: "Times originais, costuma usar o golpe mais forte", nivel: 1, iv: 20, acerto: 0.7 },
-  dificil: { nome: "Difícil", descricao: "Níveis 10% maiores, troca, usa estados e poções", nivel: 1.1, iv: 31, acerto: 1, tatico: true, pocoes: 2 },
+  facil: { nome: "Fácil", descricao: "Níveis 15% menores, golpes quase ao acaso, e você vê o que vem", nivel: 0.85, iv: 10, acerto: 0.25, tempo: 1, total: 0.3, defesa: 0 },
+  normal: { nome: "Normal", descricao: "Times originais, e você vê só se vem ataque ou defesa", nivel: 1, iv: 20, acerto: 0.7, tempo: 1.05, total: 0.7, defesa: 0.2 },
+  dificil: { nome: "Difícil", descricao: "Níveis 10% maiores, troca, cura e não mostra o que vai fazer", nivel: 1.1, iv: 31, acerto: 1, tempo: 1.1, total: 1, defesa: 0.5, tatico: true, pocoes: 2 },
 };
 
 /** Fração da vida do alvo que o golpe tira em média, já contando a chance de errar. */
@@ -54,6 +54,13 @@ export function decidir(batalha, dificuldade) {
   const usaveis = quem.golpes.map((g, indice) => ({ g, indice })).filter(({ g }) => g.ppAtual > 0);
   if (!usaveis.length) return { tipo: "golpe", indice: 0 };
 
+  const golpear = (indice) => {
+    const total = batalha.lados[1].energia >= 100 && valor(tabela, quem, alvo, quem.golpes[indice]) > 0.15 && sorte() < regra.total;
+    return { tipo: "golpe", indice, tempo: regra.tempo, ...(total && { total }) };
+  };
+  // Com a energia do jogador cheia, vem golpe total por aí.
+  if (batalha.lados[0].energia >= 100 && batalha.podeDefender(1) && sorte() < regra.defesa) return { tipo: "defender" };
+
   if (regra.tatico) {
     if (quem.hp / quem.hpMax < 0.3 && batalha.lados[1].pocoes > 0 && melhorAtaque(tabela, quem, alvo) * alvo.hpMax < alvo.hp) return { tipo: "pocao" };
     // Só troca se o confronto está ruim, há opção bem melhor e não trocou no turno passado.
@@ -66,7 +73,19 @@ export function decidir(batalha, dificuldade) {
       }
     }
   }
-  if (sorte() > regra.acerto) return { tipo: "golpe", indice: usaveis[Math.floor(sorte() * usaveis.length)].indice };
+  if (sorte() > regra.acerto) return golpear(usaveis[Math.floor(sorte() * usaveis.length)].indice);
   const nota = regra.tatico ? valorTatico : valor;
-  return { tipo: "golpe", indice: usaveis.reduce((a, b) => (nota(tabela, quem, alvo, b.g) > nota(tabela, quem, alvo, a.g) ? b : a)).indice };
+  return golpear(usaveis.reduce((a, b) => (nota(tabela, quem, alvo, b.g) > nota(tabela, quem, alvo, a.g) ? b : a)).indice);
+}
+
+/** O que o jogador consegue ler do próximo passo do rival. No difícil, nada. */
+export function intencao(batalha, acao, dificuldade) {
+  if (dificuldade === "dificil") return null;
+  if (acao.tipo === "defender") return { texto: "Vai se defender" };
+  if (acao.tipo === "troca") return { texto: "Vai trocar" };
+  if (acao.tipo === "pocao") return { texto: "Vai usar poção" };
+  const g = batalha.ativo(1).golpes[acao.indice];
+  if (!(g?.ppAtual > 0)) return { texto: "Vai atacar" };
+  if (dificuldade === "facil") return { texto: acao.total ? `${g.nome} com força total` : g.nome, tipo: g.tipo, perigo: acao.total };
+  return acao.total ? { texto: "Vem golpe total!", perigo: true } : { texto: g.poder ? "Vai atacar" : "Prepara um truque" };
 }

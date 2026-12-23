@@ -6,6 +6,7 @@ const IMUNES = { burn: ["fire"], paralysis: ["electric"], freeze: ["ice"], poiso
 const ESTAGIOS = { ataque: 0, defesa: 0, ataqueEsp: 0, defesaEsp: 0, velocidade: 0, precisao: 0, evasao: 0 };
 const DEBATER = { nome: "Struggle", tipo: null, classe: "physical", poder: 50, precisao: null, pp: 1, prioridade: 0, efeito: { dreno: -25 } };
 export const CURA_POCAO = 0.5;
+export const FORCA_TOTAL = 1.6;
 
 export function eficacia(tabela, tipoGolpe, tiposAlvo) {
   if (!tipoGolpe) return 1;
@@ -68,7 +69,7 @@ export class Batalha {
   constructor(dados, lados, sorte = Math.random) {
     this.tabela = dados.tipos;
     this.sorte = sorte;
-    this.lados = lados.map((lado) => ({ ...lado, ativo: 0, pocoes: lado.pocoes ?? 0 }));
+    this.lados = lados.map((lado) => ({ ...lado, ativo: 0, pocoes: lado.pocoes ?? 0, energia: 0, defendeu: -1 }));
     this.vencedor = null;
     this.turno = 0;
     this.eventos = [];
@@ -81,9 +82,22 @@ export class Batalha {
   texto(mensagem) { this.emitir("texto", { mensagem }); }
   colher() { const eventos = this.eventos; this.eventos = []; return eventos; }
 
-  /** Ações: { tipo: "golpe", indice }, { tipo: "troca", indice } ou { tipo: "pocao" }. */
+  /** Ninguém defende dois turnos seguidos. */
+  podeDefender(lado) { return this.lados[lado].defendeu !== this.turno; }
+
+  carregar(lado, quanto) {
+    const l = this.lados[lado];
+    l.energia = Math.min(100, Math.round(l.energia + quanto));
+    this.emitir("energia", { lado, energia: l.energia });
+  }
+
+  /**
+   * Ações: { tipo: "golpe", indice, total, tempo }, { tipo: "troca", indice }, { tipo: "pocao" } ou { tipo: "defender" }.
+   * total gasta a energia cheia; tempo é o bônus de quem acertou o momento do golpe (1 a 1,2).
+   */
   jogar(acaoJogador, acaoRival) {
     if (this.vencedor !== null) return [];
+    if ([acaoJogador, acaoRival].some((a, lado) => a.tipo === "defender" && !this.podeDefender(lado))) throw new Error("Não dá para defender duas vezes seguidas");
     this.turno++;
     const acoes = [acaoJogador, acaoRival].map((acao, lado) => ({ ...acao, lado }));
     for (const acao of acoes) acao.golpe = acao.tipo === "golpe" ? this.golpeEscolhido(acao) : null;
@@ -93,13 +107,22 @@ export class Batalha {
       if (this.vencedor !== null) break;
       if (acao.tipo === "troca") this.trocar(acao.lado, acao.indice);
       else if (acao.tipo === "pocao") this.usarPocao(acao.lado);
-      else if (this.ativo(acao.lado).hp > 0 && this.ativo(1 - acao.lado).hp > 0) this.usarGolpe(acao.lado, acao.golpe);
+      else if (acao.tipo === "defender") this.defender(acao.lado);
+      else if (this.ativo(acao.lado).hp > 0 && this.ativo(1 - acao.lado).hp > 0) this.usarGolpe(acao.lado, acao.golpe, acao);
     }
     if (this.vencedor === null) this.fimDoTurno();
     return this.colher();
   }
 
-  ordem(acao) { return acao.tipo === "golpe" ? acao.golpe.prioridade : 10; }
+  ordem(acao) { return acao.tipo === "golpe" ? acao.golpe.prioridade : acao.tipo === "defender" ? 9 : 10; }
+
+  defender(lado) {
+    this.lados[lado].defendeu = this.turno;
+    if (!this.consegueAgir(lado)) return;
+    this.ativo(lado).defendendo = true;
+    this.emitir("defesa", { lado });
+    this.texto(`${this.ativo(lado).nome} se protegeu!`);
+  }
 
   golpeEscolhido({ lado, indice }) {
     const golpes = this.ativo(lado).golpes;
@@ -137,11 +160,11 @@ export class Batalha {
     return p.hp - antes;
   }
 
-  ferir(lado, quanto) {
+  ferir(lado, quanto, detalhe = {}) {
     const p = this.ativo(lado);
     const real = Math.min(p.hp, quanto);
     p.hp -= real;
-    this.emitir("hp", { lado, hp: p.hp, dano: real });
+    this.emitir("hp", { lado, hp: p.hp, dano: real, ...detalhe });
     return real;
   }
 
@@ -188,46 +211,52 @@ export class Batalha {
     this.texto(`${p.nome} ${verbo}!`);
   }
 
-  usarGolpe(lado, golpe) {
+  usarGolpe(lado, golpe, { total = false, tempo = 1 } = {}) {
     const quem = this.ativo(lado), alvo = this.ativo(1 - lado);
     if (!this.consegueAgir(lado)) return;
     if (golpe !== DEBATER) golpe.ppAtual--;
+    total = total && golpe.poder > 0 && this.lados[lado].energia >= 100;
+    if (total) { this.carregar(lado, -100); this.emitir("total", { lado, nome: golpe.nome, golpe: golpe.tipo }); }
     this.texto(`${quem.nome} usou ${golpe.nome}!`);
 
     const noRival = golpe.poder > 0 || golpe.efeito.atributos?.alvo === "rival" || golpe.efeito.estado;
-    if (noRival && golpe.precisao) {
+    if (noRival && golpe.precisao && !total) {
       const chance = golpe.precisao * fatorEstagio(Math.max(-6, Math.min(6, quem.estagios.precisao - alvo.estagios.evasao)), 3);
       if (!this.chance(chance)) { this.texto("Mas errou!"); return; }
     }
-    this.emitir("golpe", { lado, golpe: golpe.tipo, classe: golpe.classe });
-    if (golpe.poder > 0) this.atacar(lado, golpe);
+    this.emitir("golpe", { lado, golpe: golpe.tipo, classe: golpe.classe, nome: golpe.nome, noRival: Boolean(noRival), total });
+    if (golpe.poder > 0) this.atacar(lado, golpe, total, tempo);
+    else if (noRival && alvo.defendendo) this.texto(`${alvo.nome} estava protegido.`);
     else this.golpeDeEstado(lado, golpe);
   }
 
-  atacar(lado, golpe) {
+  atacar(lado, golpe, forcaTotal, tempo) {
     const quem = this.ativo(lado), alvo = this.ativo(1 - lado);
     const efeito = eficacia(this.tabela, golpe.tipo, alvo.tipos);
     if (!efeito) { this.texto(`Não afeta ${alvo.nome}.`); return; }
     const [min, max] = golpe.efeito.vezes ?? [1, 1];
     const vezes = min + Math.floor(this.sorte() * (max - min + 1));
+    const protegido = alvo.defendendo, fator = (forcaTotal ? FORCA_TOTAL : 1) * tempo * (protegido ? (forcaTotal ? 0.7 : 0.4) : 1);
     let total = 0, batidas = 0;
     while (batidas < vezes && alvo.hp > 0) {
       const critico = this.chance([4.17, 12.5, 50, 100][Math.min(3, golpe.efeito.critico ?? 0)]);
-      total += this.ferir(1 - lado, calcularDano(this.tabela, quem, alvo, golpe, { critico, sorteio: 0.85 + this.sorte() * 0.15 }));
+      total += this.ferir(1 - lado, Math.max(1, Math.floor(fator * calcularDano(this.tabela, quem, alvo, golpe, { critico, sorteio: 0.85 + this.sorte() * 0.15 }))), { critico, efeito, tipoGolpe: golpe.tipo, total: forcaTotal, tempo, protegido: Boolean(protegido) });
       batidas++;
       if (critico) this.texto("Golpe crítico!");
     }
     if (vezes > 1) this.texto(`Acertou ${batidas} ${batidas > 1 ? "vezes" : "vez"}.`);
     if (efeito > 1) this.texto("É super eficaz!");
     if (efeito < 1) this.texto("Não foi muito eficaz.");
+    if (!forcaTotal) this.carregar(lado, (total / alvo.hpMax) * 45 + (efeito > 1 ? 12 : 0));
+    this.carregar(1 - lado, (total / alvo.hpMax) * 35 + (protegido ? 22 : 0));
     this.conferirDesmaio(1 - lado);
     if (golpe.efeito.dreno) {
       const quanto = Math.max(1, Math.floor((total * Math.abs(golpe.efeito.dreno)) / 100));
       if (golpe.efeito.dreno > 0) { if (this.curar(lado, quanto)) this.texto(`${quem.nome} recuperou energia.`); }
       else { this.ferir(lado, quanto); this.texto(`${quem.nome} se feriu com o impacto.`); this.conferirDesmaio(lado); }
     }
-    if (alvo.hp > 0 && golpe.efeito.recuo && this.chance(golpe.efeito.recuo)) alvo.recuou = true;
-    this.efeitosExtras(lado, golpe, false);
+    if (alvo.hp > 0 && !protegido && golpe.efeito.recuo && this.chance(golpe.efeito.recuo)) alvo.recuou = true;
+    if (!protegido || golpe.efeito.atributos?.alvo === "proprio") this.efeitosExtras(lado, golpe, false);
   }
 
   golpeDeEstado(lado, golpe) {
@@ -289,7 +318,7 @@ export class Batalha {
   fimDoTurno() {
     for (const lado of [0, 1]) {
       const p = this.ativo(lado);
-      p.recuou = false;
+      p.recuou = p.defendendo = false;
       if (p.hp <= 0 || !["burn", "poison"].includes(p.estado) || this.vencedor !== null) continue;
       this.ferir(lado, Math.max(1, Math.floor(p.hpMax / (p.estado === "burn" ? 16 : 8))));
       this.texto(p.estado === "burn" ? `${p.nome} sofre com a queimadura.` : `${p.nome} sofre com o veneno.`);

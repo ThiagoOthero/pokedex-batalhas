@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { Batalha, atributosNoNivel, calcularDano, criarPokemon, eficacia, golpesPorNivel, velocidadeAtual } from "../docs/js/motor.js";
-import { DIFICULDADES, decidir, escolherSubstituto } from "../docs/js/rival.js";
+import { DIFICULDADES, decidir, escolherSubstituto, intencao } from "../docs/js/rival.js";
 import { TREINADORES } from "../docs/js/treinadores.js";
 
 const dados = JSON.parse(readFileSync(new URL("../docs/dados.json", import.meta.url)));
@@ -88,9 +88,42 @@ test("sem PP o Pokémon se debate", () => {
   assert.ok(b.jogar(usar(), usar()).some((e) => /Struggle/.test(e.mensagem)));
 });
 
+test("defender corta o dano, dá energia e não vale duas vezes seguidas", () => {
+  const luta = () => duelo(poke(143, 50, "Body Slam"), poke(143, 50, "Body Slam"));
+  const aberto = luta(), fechado = luta();
+  aberto.jogar(usar(), usar());
+  fechado.jogar({ tipo: "defender" }, usar());
+  const tomou = (b) => b.ativo(0).hpMax - b.ativo(0).hp;
+  assert.ok(tomou(fechado) < tomou(aberto) * 0.45);
+  assert.ok(fechado.lados[0].energia > 22);
+  assert.throws(() => fechado.jogar({ tipo: "defender" }, usar()));
+  assert.equal(fechado.turno, 1);
+  fechado.jogar(usar(), usar());
+  fechado.jogar({ tipo: "defender" }, usar());
+});
+
+test("golpe total só sai com a energia cheia, não erra e zera a barra", () => {
+  // Fire Blast acerta 85%, e com esse sorteio erraria.
+  const luta = (energia) => { const b = duelo(poke(6, 50, "Fire Blast"), poke(143, 50, "Body Slam"), () => 0.9); b.lados[0].energia = energia; b.jogar({ ...usar(), total: true }, usar()); return b; };
+  assert.equal(luta(99).ativo(1).hp, luta(99).ativo(1).hpMax);
+  const b = luta(100);
+  assert.ok(b.ativo(1).hp < b.ativo(1).hpMax);
+  assert.ok(b.lados[0].energia < 60);
+});
+
+test("acertar o tempo aumenta o dano", () => {
+  const dano = (tempo) => { const b = duelo(poke(9, 50, "Surf"), poke(143, 50, "Body Slam")); b.jogar({ ...usar(), tempo }, usar()); return b.ativo(1).hpMax - b.ativo(1).hp; };
+  assert.ok(Math.abs(dano(1.2) - dano(1) * 1.2) <= 1);
+});
+
+test("o rival mostra o golpe no fácil, só o plano no normal e nada no difícil", () => {
+  const b = duelo(poke(9, 50, "Surf"), poke(26, 50, "Thunderbolt")), ler = (d) => intencao(b, usar(), d)?.texto;
+  assert.deepEqual(["facil", "normal", "dificil"].map(ler), ["Thunderbolt", "Vai atacar", undefined]);
+});
+
 test("no difícil o rival escolhe o golpe super eficaz", () => {
   const b = duelo(poke(9, 50, "Surf"), poke(26, 50, "Quick Attack", "Thunderbolt", "Tail Whip"), () => 0.5);
-  assert.deepEqual(decidir(b, "dificil"), { tipo: "golpe", indice: 1 });
+  assert.equal(decidir(b, "dificil").indice, 1);
 });
 
 test("todos os Pokémon têm golpe em qualquer nível", () => {
@@ -111,7 +144,9 @@ test("toda batalha termina, e no difícil o rival ganha mais", () => {
       while (b.vencedor === null) {
         assert.ok(b.turno < 1000, `${t.nome} não termina`);
         const g = b.ativo(0).golpes, melhor = g.map((x, i) => [x.ppAtual > 0 ? calcularDano(b.tabela, b.ativo(0), b.ativo(1), x) : -1, i]).sort((x, y) => y[0] - x[0]);
-        b.jogar(usar(melhor[0]?.[1] ?? 0), decidir(b, dificuldade));
+        // O jogador simulado usa a energia assim que enche e se defende quando a do rival está cheia.
+        const acao = b.lados[1].energia >= 100 && b.podeDefender(0) ? { tipo: "defender" } : { ...usar(melhor[0]?.[1] ?? 0), total: b.lados[0].energia >= 100, tempo: 1.1 };
+        b.jogar(acao, decidir(b, dificuldade));
         if (b.vencedor === null) for (const lado of [0, 1]) if (b.ativo(lado).hp <= 0) b.substituir(lado, lado ? escolherSubstituto(b, dificuldade) : b.reservas(0)[0]);
         for (const l of b.lados) for (const p of l.time) assert.ok(p.hp >= 0 && p.hp <= p.hpMax);
       }
