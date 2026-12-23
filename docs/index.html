@@ -3,27 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#151930">
 <title>Pokédex e batalhas de Kanto</title>
 <meta name="description" content="Pokédex dos 151 primeiros Pokémon, montagem de time e batalhas contra os treinadores de Kanto.">
-<link rel="icon" href="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png">
+<link rel="icon" href="bola.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Jersey+20&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=Unbounded:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 <header class="topo">
-  <span class="lente" aria-hidden="true"></span>
-  <h1>Pokédex de Kanto</h1>
+  <a class="marca" href="#pokedex"><img src="bola.svg" alt="" width="34" height="34"><h1>Pokédex</h1></a>
   <nav aria-label="Seções">
     <a href="#pokedex">Pokédex</a>
-    <a href="#time">Meu time</a>
+    <a href="#time">Meu time <span id="conta"></span></a>
     <a href="#batalha">Batalha</a>
-    <a href="#painel">Painel</a>
+    <a href="#painel">Números</a>
   </nav>
+  <button id="som" class="redondo" aria-pressed="true" title="Som das batalhas"></button>
 </header>
 <main id="tela" tabindex="-1"><p class="vazio">Carregando a Pokédex…</p></main>
-<footer>Projeto de fã, sem fins comerciais e sem vínculo com Nintendo, Game Freak ou The Pokémon Company. Dados e imagens da <a href="https://pokeapi.co">PokéAPI</a>. <a href="https://github.com/ThiagoOthero/pokedex-batalhas">Código no GitHub</a></footer>
+<footer>Projeto de fã, sem fins comerciais e sem vínculo com Nintendo, Game Freak ou The Pokémon Company. Dados, imagens e sons da <a href="https://pokeapi.co">PokéAPI</a>. <a href="https://github.com/ThiagoOthero/pokedex-batalhas">Código no GitHub</a></footer>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
