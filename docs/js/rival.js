@@ -3,7 +3,7 @@ import { calcularDano, eficacia } from "./motor.js";
 
 export const DIFICULDADES = {
   facil: { nome: "Fácil", descricao: "Time original do treinador. O próximo golpe dele aparece na tela.", nivel: 1, iv: 15, acerto: 0.6, tempo: 1, total: 0.5, defesa: 0, golpes: true },
-  normal: { nome: "Normal", descricao: "Time do tamanho do seu e golpes mais fortes. Aparece só se ele vai atacar, defender ou se curar.", nivel: 1.05, iv: 31, acerto: 0.85, tempo: 1.05, total: 0.9, defesa: 0.3, completa: true, golpes: true, pocoes: 1 },
+  normal: { nome: "Normal", descricao: "Time com 6 Pokémon e golpes mais fortes. Aparece só se ele vai atacar, defender ou se curar.", nivel: 1.05, iv: 31, acerto: 0.85, tempo: 1.05, total: 0.9, defesa: 0.3, completa: true, golpes: true, pocoes: 1 },
   dificil: { nome: "Difícil", descricao: "Nível 10% maior. Ele troca de Pokémon, usa 2 poções e não mostra a próxima ação.", nivel: 1.1, iv: 31, acerto: 1, tempo: 1.1, total: 1, defesa: 0.5, completa: true, golpes: true, tatico: true, pocoes: 2 },
   mestre: { nome: "Mestre", descricao: "Nível 16% maior, 3 poções e defesa mais frequente. Não mostra a próxima ação.", nivel: 1.16, iv: 31, acerto: 1, tempo: 1.2, total: 1, defesa: 0.75, completa: true, golpes: true, tatico: true, pocoes: 3 },
 };

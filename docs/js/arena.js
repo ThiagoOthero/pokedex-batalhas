@@ -80,8 +80,7 @@ function opcoes() {
 const limitar = (n) => Math.max(1, Math.min(100, Math.round(n)));
 /** Time do treinador já no formato e na dificuldade escolhidos. O principal sempre fica. */
 function rivais(t) {
-  const cabem = Number(op.formato), completa = DIFICULDADES[op.dificuldade].completa;
-  return timeDoTreinador(dados, t, { dificuldade: op.dificuldade, tamanho: completa ? Math.min(cabem, Math.max(salvo.time.length, 1)) : Math.min(cabem, t.time.length) });
+  return timeDoTreinador(dados, t, { dificuldade: op.dificuldade, tamanho: Math.min(Number(op.formato), DIFICULDADES[op.dificuldade].completa ? 6 : t.time.length) });
 }
 function nivelDoTime() {
   const t = atual();
@@ -95,7 +94,7 @@ function lutarLivre() {
   lutar(tela, dados, {
     t, dificuldade, pocoes: Number(op.pocoes),
     meu: () => escalados.map((m) => criarPokemon(dados, { ...m, nivel })),
-    dele: () => (t.time ? prepararRival(dados, rivais(t), dificuldade) : ajuda.sortear(escalados.length).map((m) => criarPokemon(dados, { ...m, nivel: limitar(nivel * regra.nivel), iv: regra.iv }))),
+    dele: () => (t.time ? prepararRival(dados, rivais(t), dificuldade) : ajuda.sortear(Number(op.formato)).map((m) => criarPokemon(dados, { ...m, nivel: limitar(nivel * regra.nivel), iv: regra.iv }))),
     voltar: lista,
     outro: (id) => { escolhido = id; lista(); },
   });
