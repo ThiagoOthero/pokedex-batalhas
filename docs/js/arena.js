@@ -20,7 +20,7 @@ export function sairDaArena() { partida++; removeEventListener("keydown", atalho
 export function abrirArena(alvo, base, funcoes) {
   tela = alvo; dados = base; ajuda = funcoes;
   if (!salvo.time.length) {
-    tela.innerHTML = `<div class="cabeca"><div><h2>Falta o seu time</h2><p class="ajuda">Escolha pelo menos um Pokémon para lutar.</p></div><div class="acoes"><button class="botao" id="sortear">Sortear um time</button><a class="botao leve" href="#pokedex">Escolher na Pokédex</a></div></div>`;
+    tela.innerHTML = `<div class="cabeca"><div><h2>Você ainda não tem um time</h2><p class="ajuda">Escolha pelo menos um Pokémon para lutar.</p></div><div class="acoes"><button class="botao" id="sortear">Sortear um time</button><a class="botao leve" href="#pokedex">Escolher na Pokédex</a></div></div>`;
     tela.querySelector("#sortear").onclick = () => { salvo.time = ajuda.sortear(); ajuda.guardar(); lista(); };
     return;
   }
@@ -28,7 +28,7 @@ export function abrirArena(alvo, base, funcoes) {
 }
 
 function lista() {
-  tela.innerHTML = `<div class="arena"><section><h2 style="margin-top:10px">Quem você vai enfrentar?</h2><div class="treinadores">${[...TREINADORES, SORTEIO].map(cartaz).join("")}</div></section><form class="opcoes"></form></div>`;
+  tela.innerHTML = `<div class="arena"><section><h2 style="margin-top:10px">Treinadores</h2><div class="treinadores">${[...TREINADORES, SORTEIO].map(cartaz).join("")}</div></section><form class="opcoes"></form></div>`;
   tela.querySelector(".treinadores").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
     escolhido = b.dataset.t;
@@ -50,7 +50,7 @@ function opcoes() {
   ajuda.pintar(cor(t.tipo));
   const grupo = (campo, titulo, itens, texto = "") => `<fieldset><legend>${titulo}</legend><div class="escolha">${itens.map(([v, n]) => `<label><input type="radio" name="${campo}" value="${v}" ${String(op[campo]) === v ? "checked" : ""}><span>${n}</span></label>`).join("")}</div>${texto && `<p class="ajuda">${texto}</p>`}</fieldset>`;
   const caixa = tela.querySelector(".opcoes");
-  caixa.innerHTML = `<div><h2>${t.time ? `Contra ${t.nome}` : "Treinador sorteado"}</h2>${t.time ? `<div class="fila">${rivais(t).map(([id, nv]) => `<img src="${desenho(id)}" alt="${dados.pokemon[id - 1].nome}" title="${dados.pokemon[id - 1].nome}, nível ${nv}">`).join("")}</div>` : `<p class="ajuda">Você só descobre o time na hora.</p>`}</div>
+  caixa.innerHTML = `<div><h2>${t.time ? `Contra ${t.nome}` : "Treinador sorteado"}</h2>${t.time ? `<div class="fila">${rivais(t).map(([id, nv]) => `<img src="${desenho(id)}" alt="${dados.pokemon[id - 1].nome}" title="${dados.pokemon[id - 1].nome}, nível ${nv}">`).join("")}</div>` : `<p class="ajuda">O time só aparece quando a batalha começa.</p>`}</div>
   ${t.time ? `<button type="button" class="botao leve" id="contra">Montar um time contra ${t.nome}</button>` : ""}
   ${grupo("dificuldade", "Dificuldade", Object.entries(DIFICULDADES).map(([k, d]) => [k, d.nome]), DIFICULDADES[op.dificuldade].descricao)}
   ${grupo("formato", "Formato", [["6", "Completo"], ["3", "3 contra 3"], ["1", "1 contra 1"]])}
@@ -309,7 +309,7 @@ export function lutar(alvo, origem, luta) {
       return v === 0 ? "Não afeta" : v > 1 ? "Super eficaz" : v < 1 ? "Pouco eficaz" : "";
     };
     comandos.innerHTML = `<div class="mesa"><div class="golpes4">${semPP ? `<button class="golpe" data-g="0" style="--t:${cor("normal")}"><strong>Struggle</strong></button>` : eu.golpes.map((g, i) => `<button class="golpe${dica(g) === "Super eficaz" ? " bom" : ""}" data-g="${i}" ${g.poder ? "" : "data-truque"} title="Tecla ${i + 1}" style="--t:${cor(g.tipo)};--i:${i}" ${g.ppAtual ? "" : "disabled"}><span><strong>${g.nome}</strong><small>${TIPOS[g.tipo][0]}${g.poder ? `, poder <span class="poder" data-p="${g.poder}">${g.poder}</span>` : ""}</small></span><span class="dir"><small>${g.ppAtual}/${g.pp}<span class="pp"> PP</span></small><em>${dica(g)}</em></span></button>`).join("")}</div>
-      <div class="taticas"><button class="total" data-a="total" aria-pressed="false" ${cheia ? "" : "disabled"}><i style="width:${b.lados[0].energia}%"></i><strong>Golpe total</strong><small>${cheia ? "Pronto! Força 60% maior e não erra" : `Energia em ${b.lados[0].energia}%`}</small></button>
+      <div class="taticas"><button class="total" data-a="total" aria-pressed="false" ${cheia ? "" : "disabled"}><i style="width:${b.lados[0].energia}%"></i><strong>Golpe total</strong><small>${cheia ? "Força 60% maior e não erra" : `Energia em ${b.lados[0].energia}%`}</small></button>
       <button class="tatica" data-a="defender" ${b.podeDefender(0) ? "" : "disabled"}>${ICONES.escudo}<span>Defender</span></button><button class="tatica" data-a="trocar" ${b.reservas(0).length ? "" : "disabled"}>${ICONES.troca}<span>Trocar</span></button><button class="tatica" data-a="pocao" ${b.lados[0].pocoes && eu.hp < eu.hpMax ? "" : "disabled"}>${ICONES.pocao}<span>Poção (${b.lados[0].pocoes})</span></button></div></div>
       <div class="acoes miudas"><button data-a="sair">Desistir</button><label class="troca"><input type="checkbox" id="rapido" ${salvo.rapido ? "checked" : ""}> Acelerar</label></div>`;
     comandos.querySelector("#rapido").onchange = (e) => { salvo.rapido = e.target.checked; salvar(); };
@@ -329,7 +329,7 @@ export function lutar(alvo, origem, luta) {
         e.target.closest("button").setAttribute("aria-pressed", forcaTotal);
         comandos.querySelectorAll("[data-truque]").forEach((x) => (x.disabled = forcaTotal || !eu.golpes[x.dataset.g].ppAtual));
         comandos.querySelectorAll(".poder").forEach((x) => (x.textContent = Math.round(x.dataset.p * (forcaTotal ? FORCA_TOTAL : 1))));
-        fala.textContent = forcaTotal ? "Escolha o golpe que vai com tudo!" : `O que ${eu.nome} vai fazer?`;
+        fala.textContent = forcaTotal ? "Escolha o golpe" : `O que ${eu.nome} vai fazer?`;
         if (forcaTotal) fx.tipoAura(bicho(0), eu.tipos[0]);
       } else if (a === "defender") turno({ tipo: "defender" });
       else if (a === "pocao") turno({ tipo: "pocao" });
@@ -426,7 +426,7 @@ export function lutar(alvo, origem, luta) {
     if (ganhou) { som("vitoria"); fx.clarao("#fff", 0.9); fx.confete(); setTimeout(() => vivo() && fx.confete(), 1400); }
     fala.textContent = "";
     const dado = (valor, texto) => `<div><b>${valor}</b>${texto}</div>`;
-    comandos.innerHTML = `<div class="fim"><h2>${ganhou ? `Você venceu ${rivalNome}` : `${rivalNome} levou essa`}</h2>${nova ? `<p class="medalha"><img src="bola.svg" alt="" width="26" height="26"> Marca do ${dificuldade} conquistada</p>` : ganhou ? "" : "<p>Tente guardar a energia para o Pokémon certo ou defender quando a dele encher.</p>"}<div class="resumo">${dado(b.turno, b.turno === 1 ? "turno" : "turnos")}${dado(`${meu.filter((p) => p.hp > 0).length}/${meu.length}`, "de pé")}${placar.maior ? dado(placar.maior, `maior dano, com ${placar.golpe}`) : ""}${op.tempo ? dado(placar.perfeitos, placar.perfeitos === 1 ? "tempo perfeito" : "tempos perfeitos") : ""}</div><div class="acoes">${proximo ? `<button class="botao" data-f="proximo">Enfrentar ${proximo.nome}</button>` : ""}${ganhou && luta.seguir ? `<button class="botao" data-f="seguir">Seguir viagem</button>` : `<button class="botao ${proximo ? "leve" : ""}" data-f="de-novo">${ganhou ? "Lutar de novo" : "Tentar de novo"}</button><button class="botao leve" data-f="lista">${luta.outro ? "Outro treinador" : "Voltar ao mapa"}</button>`}</div></div>`;
+    comandos.innerHTML = `<div class="fim"><h2>${ganhou ? `Você venceu ${rivalNome}` : `${rivalNome} venceu`}</h2>${nova ? `<p class="medalha"><img src="bola.svg" alt="" width="26" height="26"> Primeira vitória no ${dificuldade}</p>` : ""}<div class="resumo">${dado(b.turno, b.turno === 1 ? "turno" : "turnos")}${dado(`${meu.filter((p) => p.hp > 0).length}/${meu.length}`, "de pé")}${placar.maior ? dado(placar.maior, `maior dano, com ${placar.golpe}`) : ""}${op.tempo ? dado(placar.perfeitos, placar.perfeitos === 1 ? "tempo perfeito" : "tempos perfeitos") : ""}</div><div class="acoes">${proximo ? `<button class="botao" data-f="proximo">Enfrentar ${proximo.nome}</button>` : ""}${ganhou && luta.seguir ? `<button class="botao" data-f="seguir">Continuar</button>` : `<button class="botao ${proximo ? "leve" : ""}" data-f="de-novo">${ganhou ? "Lutar de novo" : "Tentar de novo"}</button><button class="botao leve" data-f="lista">${luta.outro ? "Outro treinador" : "Voltar ao mapa"}</button>`}</div></div>`;
     comandos.onclick = (e) => {
       const f = e.target.closest("[data-f]")?.dataset.f;
       if (!f) return;

@@ -2,7 +2,7 @@
 import { DIFICULDADES } from "./rival.js";
 import { TREINADORES } from "./treinadores.js";
 import { INICIAIS, encontros, membro, prepararRival, subirNivel, tamanhoNaJornada, timeDoTreinador } from "./times.js";
-import { criarPokemon } from "./motor.js";
+import { criarPokemon, eficacia } from "./motor.js";
 import { animar, arte, cor, desenho, grito, nome, parado, salvar, salvo, selo } from "./comum.js";
 import { cenario } from "./cenarios.js";
 import { som } from "./sons.js";
@@ -10,7 +10,12 @@ import { som } from "./sons.js";
 let tela, dados, ajuda;
 const poke = (id) => dados.pokemon[id - 1];
 const nivelDa = (etapa) => TREINADORES[Math.min(etapa, 12)].time.at(-1)[1];
-const FALAS = { 1: "Começa quieto e termina gigante. Segura bem os primeiros ginásios.", 4: "O começo é duro, mas ninguém segura quando ele cria asas.", 7: "Resistente e confiável do primeiro ao último ginásio.", 25: "Rápido e elétrico. Misty que se cuide." };
+/** Contra quais treinadores o inicial leva vantagem ou desvantagem, pelo tipo. */
+function confrontos(p) {
+  const nomes = (teste) => new Intl.ListFormat("pt-BR").format(TREINADORES.filter(teste).map((t) => t.nome));
+  const bom = nomes((t) => eficacia(dados.tipos, p.tipos[0], [t.tipo]) > 1), ruim = nomes((t) => eficacia(dados.tipos, t.tipo, p.tipos) > 1);
+  return [bom && `Vantagem contra ${bom}.`, ruim && `Desvantagem contra ${ruim}.`].filter(Boolean).join(" ");
+}
 
 export function abrirJornada(alvo, base, funcoes) {
   tela = alvo; dados = base; ajuda = funcoes;
@@ -25,7 +30,7 @@ export function abrirJornada(alvo, base, funcoes) {
 function comecar() {
   let escolhido = INICIAIS[Math.floor(Math.random() * 3)];
   const passo = { dificuldade: "normal" };
-  tela.innerHTML = `<section class="inicio"><div class="fundo-inicio"></div><div class="convite"><h2>Quem vai com você?</h2><p>Vença os oito ginásios, a Elite dos Quatro e o campeão. A cada vitória um Pokémon novo entra no time, e os seus sobem de nível e evoluem.</p></div>
+  tela.innerHTML = `<section class="inicio"><div class="fundo-inicio"></div><div class="convite"><h2>Escolha o Pokémon inicial</h2><p>São 13 batalhas em ordem, de Brock a Blue. A cada vitória você captura um Pokémon e o time sobe de nível.</p></div>
     <div class="iniciais">${INICIAIS.map((id) => `<button data-id="${id}" style="--t:${cor(poke(id).tipos[0])}"><img src="${arte(id)}" alt=""><strong>${poke(id).nome}</strong></button>`).join("")}</div>
     <div class="partida"><p class="fala-inicial"></p><div class="escolha">${Object.entries(DIFICULDADES).map(([k, d]) => `<label><input type="radio" name="dif" value="${k}" ${k === "normal" ? "checked" : ""}><span>${d.nome}</span></label>`).join("")}</div><button class="botao" id="partir"></button></div></section>`;
   const pintar = () => {
@@ -33,8 +38,8 @@ function comecar() {
     ajuda.pintar(cor(p.tipos[0]));
     tela.querySelector(".fundo-inicio").innerHTML = cenario({ 1: "grass", 4: "fire", 7: "water", 25: "electric" }[escolhido]);
     tela.querySelectorAll(".iniciais button").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.id) === escolhido));
-    tela.querySelector(".fala-inicial").textContent = FALAS[escolhido];
-    tela.querySelector("#partir").textContent = `Partir com ${p.nome}`;
+    tela.querySelector(".fala-inicial").textContent = confrontos(p);
+    tela.querySelector("#partir").textContent = `Começar com ${p.nome}`;
   };
   pintar();
   tela.querySelector(".iniciais").onclick = (e) => {
@@ -56,9 +61,9 @@ function comecar() {
 /* Captura */
 function captura() {
   const j = salvo.jornada, cheio = j.time.length >= 6, nivel = nivelDa(j.etapa);
-  tela.innerHTML = `<section class="captura"><h2>${j.etapa ? "Quem entra para o time?" : "Escolha um companheiro para começar"}</h2><p class="ajuda">${cheio ? "Seu time está cheio: escolha um e depois quem sai." : "Só um deles vai com você."}</p>
+  tela.innerHTML = `<section class="captura"><h2>${j.etapa ? "Capture um Pokémon" : "Escolha o segundo Pokémon"}</h2><p class="ajuda">${cheio ? "O time está cheio. Escolha um deles e depois quem sai." : "Você pode ficar com um dos três."}</p>
     <div class="ofertas">${j.oferta.map((id, i) => { const p = poke(id); return `<button data-id="${id}" class="oferta" style="--a:${cor(p.tipos[0])};--b:${cor(p.tipos[1] ?? p.tipos[0])};--i:${i}"><img src="${arte(id)}" alt=""><strong>${nome(p.nome)}</strong><span class="tipos">${p.tipos.map((t) => selo(t)).join("")}</span><span class="aprende">${membro(dados, id, nivel).golpes.map((g) => dados.golpes[g].nome).join(", ")}</span></button>`; }).join("")}</div>
-    ${j.etapa ? `<div class="acoes centro"><button class="botao leve" id="ninguem">Seguir com o time de agora</button></div>` : ""}<div class="faixa-time">${j.time.map((m) => `<img src="${desenho(m.id)}" alt="${poke(m.id).nome}">`).join("")}</div></section>`;
+    ${j.etapa ? `<div class="acoes centro"><button class="botao leve" id="ninguem">Não capturar nenhum</button></div>` : ""}<div class="faixa-time">${j.time.map((m) => `<img src="${desenho(m.id)}" alt="${poke(m.id).nome}">`).join("")}</div></section>`;
   const fechar = () => { delete j.oferta; salvar(); mapa(); };
   const entrar = async (id, sai) => {
     const novo = membro(dados, id, nivel);
@@ -98,9 +103,9 @@ function mapa() {
   const rivais = timeDoTreinador(dados, t, { dificuldade: j.dificuldade, jornada: true, tamanho: tamanhoNaJornada(t, j.etapa, j.dificuldade) });
   tela.innerHTML = `<section class="parada" style="--t:${cor(t.tipo)}">${cenario(t.tipo)}<img class="chefe" src="${arte(t.time.at(-1)[0])}" alt="">
     <div class="recado"><p>${j.etapa < 8 ? `Ginásio ${j.etapa + 1} de 8` : j.etapa < 12 ? `Elite dos Quatro, luta ${j.etapa - 7} de 4` : "Final da Liga"}</p><h2>${t.nome}</h2><p>${t.local}. ${rivais.length} Pokémon, até o nível ${Math.max(...rivais.map((r) => r[1]))}.</p><div class="acoes"><button class="botao" id="lutar">Batalhar</button></div></div></section>
-    <section class="equipe"><h2>Seu time <small>nível ${nivel}</small></h2><div class="faixa-time grande">${j.time.map((m, i) => `<button data-i="${i}" title="${i ? "Colocar para entrar primeiro" : "Entra primeiro"}" style="--t:${cor(poke(m.id).tipos[0])}"><img src="${arte(m.id)}" alt=""><span>${nome(poke(m.id).nome)}</span></button>`).join("")}</div><p class="ajuda">Quem está à esquerda entra primeiro. Toque em outro para passar na frente.</p></section>
-    <section class="rota"><h2>Rota de Kanto</h2><div class="trajeto" style="--l:${linhas}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${trilha(12)}"/><polyline class="feito" points="${trilha(j.etapa)}"/></svg>${TREINADORES.map((x, i) => { const [l, a] = lugar(i); return `<div class="ponto-rota ${i < j.etapa ? "vencido" : i === j.etapa ? "agora" : "futuro"}" style="left:${l}%;top:${a}%;--t:${cor(x.tipo)}"><i><img src="${desenho(x.time.at(-1)[0])}" alt=""></i><span>${x.nome}</span></div>`; }).join("")}</div></section>
-    <div class="acoes centro"><p class="ajuda" style="margin:0">Dificuldade: ${DIFICULDADES[j.dificuldade].nome}. ${j.derrotas ? `${j.derrotas} ${j.derrotas > 1 ? "derrotas" : "derrota"} até aqui.` : "Nenhuma derrota até aqui."}</p><button class="link" id="recomecar">Começar outra jornada</button></div>`;
+    <section class="equipe"><h2>Seu time <small>nível ${nivel}</small></h2><div class="faixa-time grande">${j.time.map((m, i) => `<button data-i="${i}" title="${i ? "Colocar para entrar primeiro" : "Entra primeiro"}" style="--t:${cor(poke(m.id).tipos[0])}"><img src="${arte(m.id)}" alt=""><span>${nome(poke(m.id).nome)}</span></button>`).join("")}</div><p class="ajuda">O primeiro da esquerda começa a batalha. Toque em outro para colocá-lo no lugar.</p></section>
+    <section class="rota"><h2>Treinadores</h2><div class="trajeto" style="--l:${linhas}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${trilha(12)}"/><polyline class="feito" points="${trilha(j.etapa)}"/></svg>${TREINADORES.map((x, i) => { const [l, a] = lugar(i); return `<div class="ponto-rota ${i < j.etapa ? "vencido" : i === j.etapa ? "agora" : "futuro"}" style="left:${l}%;top:${a}%;--t:${cor(x.tipo)}"><i><img src="${desenho(x.time.at(-1)[0])}" alt=""></i><span>${x.nome}</span></div>`; }).join("")}</div></section>
+    <div class="acoes centro"><p class="ajuda" style="margin:0">Dificuldade: ${DIFICULDADES[j.dificuldade].nome}. ${j.derrotas ? `${j.derrotas} ${j.derrotas > 1 ? "derrotas" : "derrota"}.` : "Nenhuma derrota."}</p><button class="link" id="recomecar">Começar outra jornada</button></div>`;
   tela.querySelector("#lutar").onclick = () => lutarAgora(t, rivais, nivel);
   tela.querySelector(".faixa-time").onclick = (e) => { const b = e.target.closest("[data-i]"); if (!b || b.dataset.i === "0") return; j.time.unshift(...j.time.splice(Number(b.dataset.i), 1)); salvar(); som("toque"); mapa(); };
   tela.querySelector("#recomecar").onclick = (e) => {
@@ -160,7 +165,7 @@ async function evolucoes() {
 function campeao() {
   const j = salvo.jornada;
   ajuda.pintar("#ffd23e");
-  tela.innerHTML = `<section class="evolucao hall" style="--t:#ffd23e"><div class="raios"></div><h2>Você é o novo campeão de Kanto</h2><p>${j.derrotas ? `Foram ${j.derrotas} ${j.derrotas > 1 ? "derrotas" : "derrota"} no caminho` : "Nenhuma derrota no caminho"}, na dificuldade ${DIFICULDADES[j.dificuldade].nome.toLowerCase()}.</p><div class="podio">${j.time.map((m, i) => `<img style="--i:${i}" src="${arte(m.id)}" alt="${poke(m.id).nome}">`).join("")}</div><div class="acoes centro"><button class="botao" id="outra">Começar outra jornada</button><button class="botao leve" id="levar">Usar este time nas batalhas</button></div></section>`;
+  tela.innerHTML = `<section class="evolucao hall" style="--t:#ffd23e"><div class="raios"></div><h2>Jornada concluída</h2><p>${j.derrotas ? `Foram ${j.derrotas} ${j.derrotas > 1 ? "derrotas" : "derrota"} ` : "Nenhuma derrota"}, na dificuldade ${DIFICULDADES[j.dificuldade].nome.toLowerCase()}.</p><div class="podio">${j.time.map((m, i) => `<img style="--i:${i}" src="${arte(m.id)}" alt="${poke(m.id).nome}">`).join("")}</div><div class="acoes centro"><button class="botao" id="outra">Começar outra jornada</button><button class="botao leve" id="levar">Usar este time nas batalhas</button></div></section>`;
   tela.querySelector("#outra").onclick = () => { salvo.jornada = null; salvar(); comecar(); };
   tela.querySelector("#levar").onclick = () => { ajuda.trocarTime(j.time.map((m) => ({ ...m }))); location.hash = "time"; };
 }

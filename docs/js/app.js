@@ -8,7 +8,7 @@ import { analisar, completar, golpesPossiveis, golpesSugeridos, sugerir } from "
 const tela = document.querySelector("#tela");
 const dados = await fetch("dados.json").then((r) => r.json()).catch(() => null);
 const filtro = { busca: "", tipo: "", ordem: "id" };
-let aberto = salvo.ultimo ?? 1 + Math.floor(Math.random() * 151), brilhante = false, giro = 0, pagina = "jornada";
+let aberto = salvo.ultimo ?? 1 + Math.floor(Math.random() * 151), brilhante = false, giro = 0, pagina = "pokedex";
 const poke = (id) => dados.pokemon[id - 1];
 const doTime = (id) => salvo.time.some((m) => m.id === id);
 const total = (p) => ATRIBUTOS.reduce((s, [a]) => s + p.base[a], 0);
@@ -31,7 +31,7 @@ const chips = (atual) => `<div class="chips" role="group" aria-label="Filtrar po
 /* Pokédex */
 function pokedex() {
   tela.innerHTML = `<div class="dex"><article class="palco" aria-live="polite"></article><section>
-    <div class="barra-busca"><input id="busca" type="search" aria-label="Buscar por nome ou número" placeholder="Buscar por nome ou número"><select id="ordem" class="campo" aria-label="Ordenar"><option value="id">Por número</option><option value="total">Mais fortes</option>${ATRIBUTOS.map(([a, n]) => `<option value="${a}">Maior ${n.toLowerCase().replace("hp", "HP")}</option>`).join("")}</select></div>
+    <div class="barra-busca"><input id="busca" type="search" aria-label="Buscar por nome ou número" placeholder="Buscar por nome ou número"><select id="ordem" class="campo" aria-label="Ordenar"><option value="id">Por número</option><option value="total">Soma dos atributos</option>${ATRIBUTOS.map(([a, n]) => `<option value="${a}">Maior ${n.toLowerCase().replace("hp", "HP")}</option>`).join("")}</select></div>
     ${chips(filtro.tipo)}<div class="grade"></div></section></div>`;
   tela.querySelector("#busca").value = filtro.busca;
   tela.querySelector("#ordem").value = filtro.ordem;
@@ -139,7 +139,7 @@ export function sortearTime(quantos = 6) {
 
 const cartaSugestao = (x, i) => {
   const p = poke(x.id), nomes = (l) => l.slice(0, 3).map((t) => TIPOS[t][0]).join(", ");
-  const motivo = x.cobre.length ? `Bate forte em ${nomes(x.cobre)}` : x.segura.length ? `Segura ${nomes(x.segura)}` : "Entre os mais fortes que faltam";
+  const motivo = x.cobre.length ? `Bate forte em ${nomes(x.cobre)}` : x.segura.length ? `Segura ${nomes(x.segura)}` : `Soma dos atributos: ${total(p)}`;
   return `<button class="sugestao" data-entra="${x.id}" style="--t:${cor(p.tipos[0])};--i:${i}"><img src="${desenho(x.id)}" alt=""><span><strong>${nome(p.nome)}</strong><small>${motivo}</small></span></button>`;
 };
 
@@ -147,7 +147,7 @@ function time() {
   const vazio = !salvo.time.length, cheio = salvo.time.length >= 6;
   if (!vazio) pintar(cor(poke(salvo.time[0].id).tipos[0]));
   const { faltam, sofre } = analisar(dados, salvo.time);
-  tela.innerHTML = `<div class="cabeca"><h2>Meu time</h2><div class="acoes">${salvo.anterior ? `<button class="botao leve" id="desfazer">Voltar ao time de antes</button>` : ""}<button class="botao leve" id="montar">${vazio || cheio ? "Montar um time para mim" : "Completar para mim"}</button><button class="botao" id="lutar" ${vazio ? "disabled" : ""}>Ir para a batalha</button></div></div>
+  tela.innerHTML = `<div class="cabeca"><h2>Meu time</h2><div class="acoes">${salvo.anterior ? `<button class="botao leve" id="desfazer">Voltar ao time anterior</button>` : ""}<button class="botao leve" id="montar">${vazio || cheio ? "Montar automaticamente" : "Completar automaticamente"}</button><button class="botao" id="lutar" ${vazio ? "disabled" : ""}>Ir para a batalha</button></div></div>
   <div class="time">${Array.from({ length: 6 }, (_, n) => {
     const m = salvo.time[n];
     if (!m) return `<button class="vaga livre" data-vazia style="--i:${n}"><img src="bola.svg" alt="">Escolher um Pokémon</button>`;
@@ -155,8 +155,8 @@ function time() {
     return `<article class="vaga" style="${duasCores(p)};--i:${n}"><img src="${arte(p.id)}" alt=""><div><h2>${nome(p.nome)}</h2><div class="tipos">${p.tipos.map((t) => selo(t)).join("")}</div><div class="acoes">${n ? `<button data-primeiro="${n}">Começar com ele</button>` : "Entra primeiro"}<button data-tirar="${p.id}">Tirar</button></div></div>
       <div class="golpes">${m.golpes.map((g, i) => `<button data-vaga="${n}" data-i="${i}" title="Trocar este golpe"><i class="ponto" style="--t:${cor(dados.golpes[g].tipo)}"></i>${dados.golpes[g].nome}</button>`).join("")}</div></article>`;
   }).join("")}</div>
-  ${cheio ? "" : `<section class="sugestoes"><h2>${vazio ? "Bons para começar" : "Combinam com o seu time"}</h2><div>${sugerir(dados, salvo.time).map(cartaSugestao).join("")}</div></section>`}
-  ${vazio ? "" : `<section class="diagnostico"><h2>Como o time está</h2><p>${faltam.length ? `Falta um golpe forte contra ${faltam.map((t) => selo(t)).join(" ")}` : "Você bate forte em todos os tipos."}</p><p>${sofre.length ? `Gente demais sofre com ${sofre.map((t) => selo(t)).join(" ")}` : "Nenhum tipo machuca o time inteiro."}</p></section>${cobertura()}`}<dialog></dialog>`;
+  ${cheio ? "" : `<section class="sugestoes"><h2>${vazio ? "Sugestões" : "Sugestões para o seu time"}</h2><div>${sugerir(dados, salvo.time).map(cartaSugestao).join("")}</div></section>`}
+  ${vazio ? "" : `<section class="diagnostico"><h2>Pontos fracos do time</h2><p>${faltam.length ? `Sem golpe super eficaz contra ${faltam.map((t) => selo(t)).join(" ")}` : "O time tem golpe super eficaz contra todos os tipos."}</p><p>${sofre.length ? `Fraqueza repetida no time: ${sofre.map((t) => selo(t)).join(" ")}` : "Nenhuma fraqueza repetida no time."}</p></section>${cobertura()}`}<dialog></dialog>`;
   tela.onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.tirar) { alternarNoTime(Number(b.dataset.tirar)); time(); }
@@ -213,7 +213,7 @@ function cobertura() {
 /* Números */
 const visao = { atributo: "total", tipo: "", x: "velocidade", y: "ataque" };
 function painel() {
-  const lista = [["total", "Total"], ...ATRIBUTOS], nomeDe = Object.fromEntries(lista);
+  const lista = [["total", "Soma dos atributos"], ...ATRIBUTOS], nomeDe = Object.fromEntries(lista);
   const valor = (p, a) => (a === "total" ? total(p) : p.base[a]);
   const minusculo = (a) => nomeDe[a].toLowerCase().replace("hp", "HP");
   const grupo = dados.pokemon.filter((p) => !visao.tipo || p.tipos.includes(visao.tipo));
@@ -225,10 +225,10 @@ function painel() {
   const px = (v) => m.e + (v / max(visao.x)) * (L - m.e - m.d), py = (v) => A - m.b - (v / max(visao.y)) * (A - m.b - m.c);
   const marcas = (a) => Array.from({ length: Math.floor(max(a) / 40) + 1 }, (_, i) => i * 40);
   const eixo = (id) => `<select id="${id}" class="campo">${ATRIBUTOS.map(([a, n]) => `<option value="${a}" ${a === visao[id] ? "selected" : ""}>${n}</option>`).join("")}</select>`;
-  tela.innerHTML = `<div class="cabeca" style="margin-bottom:14px"><h2>Quem é melhor em quê</h2><div class="escolha">${lista.map(([a, n]) => `<label><input type="radio" name="atributo" value="${a}" ${a === visao.atributo ? "checked" : ""}><span>${n}</span></label>`).join("")}</div></div>${chips(visao.tipo)}
-  <div class="painel"><section><h2>Média ${visao.atributo === "total" ? "do total" : `de ${minusculo(visao.atributo)}`} por tipo</h2><div class="barras">${medias.map((x, i) => `<button data-t="${x.t}" title="${x.n} Pokémon" class="${visao.tipo && visao.tipo !== x.t ? "apagada" : ""}" style="--t:${cor(x.t)};--i:${i}"><span>${TIPOS[x.t][0]}</span><span class="trilho"><i style="width:${(x.m / medias[0].m) * 100}%"></i></span><b>${Math.round(x.m)}</b></button>`).join("")}</div></section>
+  tela.innerHTML = `<div class="cabeca" style="margin-bottom:14px"><h2>Atributos por tipo</h2><div class="escolha">${lista.map(([a, n]) => `<label><input type="radio" name="atributo" value="${a}" ${a === visao.atributo ? "checked" : ""}><span>${n}</span></label>`).join("")}</div></div>${chips(visao.tipo)}
+  <div class="painel"><section><h2>Média ${visao.atributo === "total" ? "da soma dos atributos" : `de ${minusculo(visao.atributo)}`} por tipo</h2><div class="barras">${medias.map((x, i) => `<button data-t="${x.t}" title="${x.n} Pokémon" class="${visao.tipo && visao.tipo !== x.t ? "apagada" : ""}" style="--t:${cor(x.t)};--i:${i}"><span>${TIPOS[x.t][0]}</span><span class="trilho"><i style="width:${(x.m / medias[0].m) * 100}%"></i></span><b>${Math.round(x.m)}</b></button>`).join("")}</div></section>
   <section><h2>${visao.tipo ? `Os maiores do tipo ${TIPOS[visao.tipo][0].toLowerCase()}` : "Os dez maiores"}</h2><div class="barras topdez">${topo.map((p, i) => `<button data-p="${p.id}" style="--t:${cor(p.tipos[0])};--i:${i}"><img src="${desenho(p.id)}" alt=""><span>${nome(p.nome)}</span><span class="trilho"><i style="width:${(valor(p, visao.atributo) / valor(topo[0], visao.atributo)) * 100}%"></i></span><b>${valor(p, visao.atributo)}</b></button>`).join("")}</div></section>
-  <section class="largo"><h2>Todos num mapa só</h2><div class="eixos"><label>Para a direita ${eixo("x")}</label><label>Para cima ${eixo("y")}</label></div>
+  <section class="largo"><h2>Comparação dos 151</h2><div class="eixos"><label>Para a direita ${eixo("x")}</label><label>Para cima ${eixo("y")}</label></div>
   <div class="mapa"><svg viewBox="0 0 ${L} ${A}" role="img" aria-label="${nomeDe[visao.x]} e ${nomeDe[visao.y]} dos 151 Pokémon">
   ${marcas(visao.y).map((v) => `<line x1="${m.e}" x2="${L - m.d}" y1="${py(v)}" y2="${py(v)}"/><text x="${m.e - 12}" y="${py(v) + 4}" text-anchor="end">${v}</text>`).join("")}${marcas(visao.x).map((v) => `<text x="${px(v)}" y="${A - 26}" text-anchor="middle">${v}</text>`).join("")}
   <text x="${L - m.d}" y="${A - 8}" text-anchor="end">${nomeDe[visao.x]}</text><text x="${m.e}" y="${m.c - 14}">${nomeDe[visao.y]}</text>
@@ -251,7 +251,7 @@ function painel() {
 function trocarTime(novo) { if (salvo.time.length) salvo.anterior = salvo.time; salvo.time = novo; guardar(); }
 const paginas = { jornada: () => abrirJornada(tela, dados, { pintar, lutar, trocarTime }), pokedex, time, painel, batalha: () => abrirArena(tela, dados, { sortear: sortearTime, pintar, guardar, montarContra: (rivais) => trocarTime(completar(dados, [], { rivais })) }) };
 function navegar() {
-  pagina = Object.hasOwn(paginas, location.hash.slice(1)) ? location.hash.slice(1) : "jornada";
+  pagina = Object.hasOwn(paginas, location.hash.slice(1)) ? location.hash.slice(1) : "pokedex";
   sairDaArena();
   tela.onclick = tela.onchange = null;
   document.querySelectorAll("nav a").forEach((a) => (a.hash === `#${pagina}` ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));

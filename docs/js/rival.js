@@ -2,10 +2,10 @@
 import { calcularDano, eficacia } from "./motor.js";
 
 export const DIFICULDADES = {
-  facil: { nome: "Fácil", descricao: "O time original do treinador, e ele erra bastante. Você vê o golpe que vem.", nivel: 1, iv: 15, acerto: 0.6, tempo: 1, total: 0.5, defesa: 0, golpes: true },
-  normal: { nome: "Normal", descricao: "Ele completa o time até o tamanho do seu e usa golpes bons. Você vê só o plano.", nivel: 1.05, iv: 31, acerto: 0.85, tempo: 1.05, total: 0.9, defesa: 0.3, completa: true, golpes: true, pocoes: 1 },
-  dificil: { nome: "Difícil", descricao: "Níveis 10% maiores. Troca, cura, defende e não mostra o que vai fazer.", nivel: 1.1, iv: 31, acerto: 1, tempo: 1.1, total: 1, defesa: 0.5, completa: true, golpes: true, tatico: true, pocoes: 2 },
-  mestre: { nome: "Mestre", descricao: "Níveis 16% maiores e nenhum erro. Vá com um time pensado para ele.", nivel: 1.16, iv: 31, acerto: 1, tempo: 1.2, total: 1, defesa: 0.75, completa: true, golpes: true, tatico: true, pocoes: 3 },
+  facil: { nome: "Fácil", descricao: "Time original do treinador. O próximo golpe dele aparece na tela.", nivel: 1, iv: 15, acerto: 0.6, tempo: 1, total: 0.5, defesa: 0, golpes: true },
+  normal: { nome: "Normal", descricao: "Time do tamanho do seu e golpes mais fortes. Aparece só se ele vai atacar, defender ou se curar.", nivel: 1.05, iv: 31, acerto: 0.85, tempo: 1.05, total: 0.9, defesa: 0.3, completa: true, golpes: true, pocoes: 1 },
+  dificil: { nome: "Difícil", descricao: "Nível 10% maior. Ele troca de Pokémon, usa 2 poções e não mostra a próxima ação.", nivel: 1.1, iv: 31, acerto: 1, tempo: 1.1, total: 1, defesa: 0.5, completa: true, golpes: true, tatico: true, pocoes: 2 },
+  mestre: { nome: "Mestre", descricao: "Nível 16% maior, 3 poções e defesa mais frequente. Não mostra a próxima ação.", nivel: 1.16, iv: 31, acerto: 1, tempo: 1.2, total: 1, defesa: 0.75, completa: true, golpes: true, tatico: true, pocoes: 3 },
 };
 
 /** Fração da vida do alvo que o golpe tira em média, já contando a chance de errar. */
@@ -88,5 +88,5 @@ export function intencao(batalha, acao, dificuldade) {
   const g = batalha.ativo(1).golpes[acao.indice];
   if (!(g?.ppAtual > 0)) return { texto: "Vai atacar" };
   if (dificuldade === "facil") return { texto: acao.total ? `${g.nome} com força total` : g.nome, tipo: g.tipo, perigo: acao.total };
-  return acao.total ? { texto: "Vem golpe total!", perigo: true } : { texto: g.poder ? "Vai atacar" : "Prepara um truque" };
+  return acao.total ? { texto: "Vem golpe total!", perigo: true } : { texto: g.poder ? "Vai atacar" : "Vai usar golpe de estado" };
 }
