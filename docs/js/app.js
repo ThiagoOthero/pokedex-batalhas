@@ -108,7 +108,7 @@ function palco() {
     <button class="redondo vira ant" title="Anterior">${ICONES.antes}</button><button class="redondo vira prox" title="Próximo">${ICONES.depois}</button>
     <div class="retrato"><svg class="selo" viewBox="0 0 100 100" aria-hidden="true" style="transform:${antes ?? "rotate(0deg)"}"><path d="M2 46a48 48 0 0 1 96 0H70a20 20 0 0 0-40 0zM2 54a48 48 0 0 0 96 0H70a20 20 0 0 1-40 0z"/><circle cx="50" cy="50" r="12"/></svg><span class="numero" aria-hidden="true">${numero(p.id)}</span><img class="arte" src="${arte(p.id, brilhante)}" alt="${p.nome}${brilhante ? " brilhante" : ""}"></div>
     <div class="miolo"><div class="identidade"><div><h2>${nome(p.nome)}</h2><p class="medidas">${p.altura.toLocaleString("pt-BR")} m, ${p.peso.toLocaleString("pt-BR")} kg</p><p class="medidas" title="HP, ataque, defesa, ataque especial, defesa especial e velocidade somados">Soma dos atributos: <strong>${total(p)}</strong></p></div><span class="tipos">${p.tipos.map((t) => selo(t)).join("")}</span></div>
-    <div class="corpo">${radar(p)}<div class="defesas"><div><h3>Sofre mais com</h3><div class="tipos">${lista((v) => v > 1)}</div></div><div><h3>Aguenta bem</h3><div class="tipos">${lista((v) => v < 1) || "Nenhum tipo"}</div></div></div></div>
+    <div class="corpo">${radar(p)}<div class="defesas"><div><h3>Fraquezas</h3><div class="tipos">${lista((v) => v > 1)}</div></div><div><h3>Resistências</h3><div class="tipos">${lista((v) => v > 0 && v < 1) || "Nenhuma"}</div></div>${lista((v) => v === 0) && `<div><h3>Imunidades</h3><div class="tipos">${lista((v) => v === 0)}</div></div>`}</div></div>
     <div class="pe"><div class="familia" aria-label="Evoluções">${membros.map((m) => `<button data-id="${m}" title="${poke(m).nome}" ${m === p.id ? "aria-current=true" : ""}><img src="${desenho(m)}" alt="${poke(m).nome}"></button>`).join("")}</div>
     <button class="botao ${dentro ? "leve" : ""}" id="alternar" ${!dentro && cheio ? "disabled" : ""}>${dentro ? "Tirar do time" : cheio ? "Time completo" : "Pôr no time"}</button></div>
     </div>`;
@@ -141,7 +141,7 @@ export function sortearTime(quantos = 6) {
 
 const cartaSugestao = (x, i) => {
   const p = poke(x.id), nomes = (l) => l.slice(0, 3).map((t) => TIPOS[t][0]).join(", ");
-  const motivo = x.cobre.length ? `Bate forte em ${nomes(x.cobre)}` : x.segura.length ? `Segura ${nomes(x.segura)}` : `Soma dos atributos: ${total(p)}`;
+  const motivo = x.cobre.length ? `Efetivo contra ${nomes(x.cobre)}` : x.segura.length ? `Resistente a ${nomes(x.segura)}` : `Soma dos atributos: ${total(p)}`;
   return `<button class="sugestao" data-entra="${x.id}" style="--t:${cor(p.tipos[0])};--i:${i}"><img src="${desenho(x.id)}" alt=""><span><strong>${nome(p.nome)}</strong><small>${motivo}</small></span></button>`;
 };
 
@@ -158,7 +158,7 @@ function time() {
       <div class="golpes">${m.golpes.map((g, i) => `<button data-vaga="${n}" data-i="${i}" title="Trocar este golpe"><i class="ponto" style="--t:${cor(dados.golpes[g].tipo)}"></i>${dados.golpes[g].nome}</button>`).join("")}</div></article>`;
   }).join("")}</div>
   ${cheio ? "" : `<section class="sugestoes"><h2>${vazio ? "Sugestões" : "Sugestões para o seu time"}</h2><div>${sugerir(dados, salvo.time).map(cartaSugestao).join("")}</div></section>`}
-  ${vazio ? "" : `<section class="diagnostico"><h2>Pontos fracos do time</h2><p>${faltam.length ? `Sem golpe super eficaz contra ${faltam.map((t) => selo(t)).join(" ")}` : "O time tem golpe super eficaz contra todos os tipos."}</p><p>${sofre.length ? `Fraqueza repetida no time: ${sofre.map((t) => selo(t)).join(" ")}` : "Nenhuma fraqueza repetida no time."}</p></section>${cobertura()}`}<dialog></dialog>`;
+  ${vazio ? "" : `<section class="diagnostico"><h2>Fraquezas do time</h2><p>${faltam.length ? `Nenhum golpe efetivo contra ${faltam.map((t) => selo(t)).join(" ")}` : "O time tem golpes efetivos contra todos os tipos."}</p><p>${sofre.length ? `Fraquezas em comum: ${sofre.map((t) => selo(t)).join(" ")}` : "Nenhuma fraqueza em comum."}</p></section>${cobertura()}`}<dialog></dialog>`;
   tela.onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.tirar) { tirarDoTime(Number(b.dataset.tirar)); time(); }
@@ -209,7 +209,7 @@ function escolherGolpe(vaga, i) {
 function cobertura() {
   const membros = salvo.time.map((m) => ({ p: poke(m.id), golpes: m.golpes.map((g) => dados.golpes[g]) }));
   const bichos = (lista) => `<div class="bichos">${lista.map((m) => `<img src="${desenho(m.p.id)}" alt="${m.p.nome}" title="${m.p.nome}">`).join("") || `<span class="rot">ninguém</span>`}</div>`;
-  return `<h2 style="margin:44px 0 0">Contra cada tipo</h2><p class="ajuda">À esquerda, quem bate forte. À direita, quem sofre.</p><div class="contra">${tiposUsados().map((t) => `<div>${selo(t)}${bichos(membros.filter((m) => m.golpes.some((g) => g.poder && eficacia(dados.tipos, g.tipo, [t]) > 1)))}${bichos(membros.filter((m) => eficacia(dados.tipos, t, m.p.tipos) > 1))}</div>`).join("")}</div>`;
+  return `<h2 style="margin:44px 0 0">Efetividade por tipo</h2><p class="ajuda">À esquerda, quem tem golpe efetivo contra o tipo. À direita, quem tem fraqueza a ele.</p><div class="contra">${tiposUsados().map((t) => `<div>${selo(t)}${bichos(membros.filter((m) => m.golpes.some((g) => g.poder && eficacia(dados.tipos, g.tipo, [t]) > 1)))}${bichos(membros.filter((m) => eficacia(dados.tipos, t, m.p.tipos) > 1))}</div>`).join("")}</div>`;
 }
 
 /* Números */

@@ -167,7 +167,7 @@ export function lutar(alvo, origem, luta) {
     etiqueta.style.background = ESTADO_COR[v.estado] ?? "";
     const bolas = caixa.querySelector(".bolas");
     bolas.innerHTML = v.bolas.map((ok) => `<i class="${ok ? "" : "fora"}"></i>`).join("");
-    bolas.setAttribute("aria-label", `${v.bolas.filter(Boolean).length} de pé`);
+    bolas.setAttribute("aria-label", `${v.bolas.filter(Boolean).length} sem desmaiar`);
   }
 
   function cartaz(texto, tinta = "#fff", extra = "") {
@@ -390,7 +390,7 @@ export function lutar(alvo, origem, luta) {
     const leitura = (p) => {
       if (!op.dicas || rival.hp <= 0) return "";
       const bate = Math.max(...p.golpes.filter((g) => g.poder && g.ppAtual).map((g) => eficacia(dados.tipos, g.tipo, rival.tipos)), 0), sofre = Math.max(...rival.tipos.map((x) => eficacia(dados.tipos, x, p.tipos)));
-      return [bate > 1 && "bate forte", sofre > 1 ? "sofre" : sofre < 1 && "resiste"].filter(Boolean).join(", ");
+      return [bate > 1 && "efetivo", sofre > 1 ? "tem fraqueza" : sofre < 1 && "resistente"].filter(Boolean).join(", ");
     };
     comandos.innerHTML = `<div class="reservas">${b.lados[0].time.map((p, i) => { const parte = (p.hp / p.hpMax) * 100, id = p.original?.id ?? p.id; return `<button data-r="${i}" style="--t:${cor(p.tipos[0])}" ${livres.includes(i) ? "" : "disabled"}><img src="${desenho(id)}" alt=""><span>${nome(p.nome)}<small>${i === b.lados[0].ativo ? "em campo" : p.hp <= 0 ? "desmaiou" : leitura(p)}</small><div class="vida"><i class="atual ${parte > 50 ? "" : parte > 20 ? "meio" : "baixo"}" style="width:${parte}%"></i></div></span></button>`; }).join("")}</div>${podeVoltar ? `<div class="acoes"><button class="botao leve" data-r="">Voltar</button></div>` : ""}`;
     return new Promise((ok) => { comandos.onclick = (e) => { const r = e.target.closest("[data-r]"); if (r) ok(r.dataset.r === "" ? null : Number(r.dataset.r)); }; });
@@ -430,7 +430,7 @@ export function lutar(alvo, origem, luta) {
     if (ganhou) { som("vitoria"); fx.clarao("#fff", 0.9); fx.confete(); setTimeout(() => vivo() && fx.confete(), 1400); }
     fala.textContent = "";
     const dado = (valor, texto) => `<div><b>${valor}</b>${texto}</div>`;
-    comandos.innerHTML = `<div class="fim"><h2>${ganhou ? `Você venceu ${rivalNome}` : `${rivalNome} venceu`}</h2>${nova ? `<p class="medalha"><img src="bola.svg" alt="" width="26" height="26"> Primeira vitória no ${dificuldade}</p>` : ""}<div class="resumo">${dado(b.turno, b.turno === 1 ? "turno" : "turnos")}${dado(`${meu.filter((p) => p.hp > 0).length}/${meu.length}`, "de pé")}${placar.maior ? dado(placar.maior, `maior dano, com ${placar.golpe}`) : ""}${op.tempo ? dado(placar.perfeitos, placar.perfeitos === 1 ? "tempo perfeito" : "tempos perfeitos") : ""}</div><div class="acoes">${proximo ? `<button class="botao" data-f="proximo">Enfrentar ${proximo.nome}</button>` : ""}${ganhou && luta.seguir ? `<button class="botao" data-f="seguir">Continuar</button>` : `<button class="botao ${proximo ? "leve" : ""}" data-f="de-novo">${ganhou ? "Lutar de novo" : "Tentar de novo"}</button><button class="botao leve" data-f="lista">${luta.outro ? "Outro treinador" : "Voltar ao mapa"}</button>`}</div></div>`;
+    comandos.innerHTML = `<div class="fim"><h2>${ganhou ? `Você venceu ${rivalNome}` : `${rivalNome} venceu`}</h2>${nova ? `<p class="medalha"><img src="bola.svg" alt="" width="26" height="26"> Primeira vitória no ${dificuldade}</p>` : ""}<div class="resumo">${dado(b.turno, b.turno === 1 ? "turno" : "turnos")}${dado(`${meu.filter((p) => p.hp > 0).length}/${meu.length}`, "sem desmaiar")}${placar.maior ? dado(placar.maior, `maior dano, com ${placar.golpe}`) : ""}${op.tempo ? dado(placar.perfeitos, placar.perfeitos === 1 ? "tempo perfeito" : "tempos perfeitos") : ""}</div><div class="acoes">${proximo ? `<button class="botao" data-f="proximo">Enfrentar ${proximo.nome}</button>` : ""}${ganhou && luta.seguir ? `<button class="botao" data-f="seguir">Continuar</button>` : `<button class="botao ${proximo ? "leve" : ""}" data-f="de-novo">${ganhou ? "Lutar de novo" : "Tentar de novo"}</button><button class="botao leve" data-f="lista">${luta.outro ? "Outro treinador" : "Voltar ao mapa"}</button>`}</div></div>`;
     comandos.onclick = (e) => {
       const f = e.target.closest("[data-f]")?.dataset.f;
       if (!f) return;
@@ -447,7 +447,7 @@ export function lutar(alvo, origem, luta) {
     fala.textContent = `${rivalNome} quer batalhar!`;
     await abertura();
     if (!vivo()) return;
-    fala.innerHTML = `${rivalNome} mandou ${nome(b.ativo(1).nome)}!`;
+    fala.innerHTML = `${rivalNome} enviou ${nome(b.ativo(1).nome)}!`;
     await entrar(1);
     if (!vivo()) return;
     fala.innerHTML = `Vai, ${nome(b.ativo(0).nome)}!`;

@@ -157,7 +157,7 @@ export class Batalha {
     this.lados[lado].ativo = indice;
     const entra = this.ativo(lado);
     this.emitir("troca", { lado, indice, hp: entra.hp, estado: entra.estado });
-    this.texto(lado === 0 ? `Vai, ${entra.nome}!` : `${this.lados[lado].nome} mandou ${entra.nome}!`);
+    this.texto(lado === 0 ? `Vai, ${entra.nome}!` : `${this.lados[lado].nome} enviou ${entra.nome}!`);
   }
 
   usarPocao(lado) {
@@ -195,7 +195,7 @@ export class Batalha {
 
   consegueAgir(lado) {
     const p = this.ativo(lado);
-    if (p.recuou) { this.texto(`${p.nome} recuou e não atacou.`); return false; }
+    if (p.recuou) { this.texto(`${p.nome} hesitou e não atacou!`); return false; }
     if (p.estado === "sleep") {
       if (p.sono-- > 0) { this.texto(`${p.nome} está dormindo.`); return false; }
       this.limparEstado(lado, "acordou");
@@ -204,7 +204,7 @@ export class Batalha {
       if (!this.chance(20)) { this.texto(`${p.nome} está congelado.`); return false; }
       this.limparEstado(lado, "descongelou");
     }
-    if (p.estado === "paralysis" && this.chance(25)) { this.texto(`${p.nome} está paralisado e não se mexeu.`); return false; }
+    if (p.estado === "paralysis" && this.chance(25)) { this.texto(`${p.nome} está paralisado e não consegue se mover!`); return false; }
     if (p.confuso > 0) {
       if (--p.confuso === 0) this.texto(`${p.nome} não está mais confuso.`);
       else {
@@ -268,8 +268,8 @@ export class Batalha {
     this.conferirDesmaio(1 - lado);
     if (golpe.efeito.dreno) {
       const quanto = Math.max(1, Math.floor((total * Math.abs(golpe.efeito.dreno)) / 100));
-      if (golpe.efeito.dreno > 0) { if (this.curar(lado, quanto)) this.texto(`${quem.nome} recuperou energia.`); }
-      else { this.ferir(lado, quanto); this.texto(`${quem.nome} se feriu com o impacto.`); this.conferirDesmaio(lado); }
+      if (golpe.efeito.dreno > 0) { if (this.curar(lado, quanto)) this.texto(`${quem.nome} recuperou HP!`); }
+      else { this.ferir(lado, quanto); this.texto(`${quem.nome} sofreu dano de recuo!`); this.conferirDesmaio(lado); }
     }
     if (alvo.hp > 0 && !protegido && golpe.efeito.recuo && this.chance(golpe.efeito.recuo)) alvo.recuou = true;
     if (!protegido || golpe.efeito.atributos?.alvo === "proprio") this.efeitosExtras(lado, golpe, false);
@@ -284,7 +284,7 @@ export class Batalha {
     }
     if (golpe.efeito.cura) {
       const ganho = this.curar(lado, Math.floor((quem.hpMax * golpe.efeito.cura) / 100));
-      this.texto(ganho ? `${quem.nome} recuperou energia.` : "Mas não teve efeito.");
+      this.texto(ganho ? `${quem.nome} recuperou HP!` : "Mas não teve efeito.");
     }
     this.efeitosExtras(lado, golpe, true);
   }
@@ -315,7 +315,7 @@ export class Batalha {
   mudarEstagio(lado, nome, quanto, avisar) {
     const p = this.ativo(lado), antes = p.estagios[nome];
     p.estagios[nome] = Math.max(-6, Math.min(6, antes + quanto));
-    if (p.estagios[nome] === antes) { if (avisar) this.texto(`${NOMES_ATRIBUTOS[nome]} de ${p.nome} não muda mais.`); return; }
+    if (p.estagios[nome] === antes) { if (avisar) this.texto(`${NOMES_ATRIBUTOS[nome]} de ${p.nome} não pode ${quanto > 0 ? "subir" : "cair"} mais.`); return; }
     this.texto(`${NOMES_ATRIBUTOS[nome]} de ${p.nome} ${quanto > 0 ? "subiu" : "caiu"}${Math.abs(quanto) > 1 ? " muito" : ""}!`);
   }
 
@@ -337,7 +337,7 @@ export class Batalha {
       p.recuou = p.defendendo = false;
       if (p.hp <= 0 || !["burn", "poison"].includes(p.estado) || this.vencedor !== null) continue;
       this.ferir(lado, Math.max(1, Math.floor(p.hpMax / (p.estado === "burn" ? 16 : 8))));
-      this.texto(p.estado === "burn" ? `${p.nome} sofre com a queimadura.` : `${p.nome} sofre com o veneno.`);
+      this.texto(p.estado === "burn" ? `${p.nome} perdeu HP pela queimadura.` : `${p.nome} perdeu HP pelo veneno.`);
       this.conferirDesmaio(lado);
     }
   }
