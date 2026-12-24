@@ -1,0 +1,731 @@
+table Medidas
+
+	/// Quantos Pokémon estão no filtro
+	measure 'Pokémon' =
+			COUNTROWS(Pokemon)
+		formatString: 0
+		displayFolder: Pokédex
+
+	/// Valor do atributo; com vários Pokémon, a média
+	measure 'Valor' =
+			AVERAGE(Atributos[valor])
+		formatString: 0
+		displayFolder: Pokédex
+
+	/// Média do atributo entre os 151
+	measure 'Média de Kanto' =
+			CALCULATE(AVERAGE(Atributos[valor]), REMOVEFILTERS(Pokemon), REMOVEFILTERS(Tipos), REMOVEFILTERS('Tipos do Pokemon'))
+		formatString: 0
+		displayFolder: Pokédex
+
+	/// Cor do primeiro tipo
+	measure 'Cor do Pokémon' =
+			LOOKUPVALUE(Tipos[cor], Tipos[tipo], SELECTEDVALUE(Pokemon[tipo 1]), "#aab1d4")
+		displayFolder: Pokédex
+
+	measure 'Cor do tipo' =
+			SELECTEDVALUE(Tipos[cor], "#aab1d4")
+		displayFolder: Pokédex
+
+	measure 'Cor do tipo do golpe' =
+			LOOKUPVALUE(Tipos[cor], Tipos[tipo], SELECTEDVALUE(Golpes[tipo do golpe]), "#aab1d4")
+		displayFolder: Pokédex
+
+	measure 'Cor do tipo que ataca' =
+			LOOKUPVALUE(Tipos[cor], Tipos[tipo], SELECTEDVALUE(Eficacia[ataca]), "#aab1d4")
+		displayFolder: Pokédex
+
+	/// Quanto do dano de cada tipo o Pokémon recebe
+	measure 'Dano recebido' =
+			VAR t1 = SELECTEDVALUE(Pokemon[tipo 1])
+			VAR t2 = SELECTEDVALUE(Pokemon[tipo 2])
+			RETURN
+				IF(
+					HASONEVALUE(Pokemon[id]) && HASONEVALUE(Eficacia[ataca]),
+					CALCULATE(MAX(Eficacia[multiplicador]), Eficacia[defende] = t1) * COALESCE(CALCULATE(MAX(Eficacia[multiplicador]), Eficacia[defende] = t2), 1)
+				)
+		formatString: 0.##"x"
+		displayFolder: Pokédex
+
+	/// Só os tipos que causam mais dano
+	measure 'Fraqueza' =
+			IF([Dano recebido] > 1, [Dano recebido])
+		formatString: 0.##"x"
+		displayFolder: Pokédex
+
+	/// Só os tipos que causam menos dano; 0x é imunidade
+	measure 'Resistência' =
+			IF([Dano recebido] < 1, [Dano recebido])
+		formatString: 0.##"x"
+		displayFolder: Pokédex
+
+	/// Imagem pequena, usada na grade
+	measure 'Sprite' =
+			SELECTEDVALUE(Pokemon[sprite])
+		displayFolder: Pokédex
+		dataCategory: ImageUrl
+
+	/// Imagem grande do Pokémon escolhido
+	measure 'Arte' =
+			SELECTEDVALUE(Pokemon[arte])
+		displayFolder: Pokédex
+		dataCategory: ImageUrl
+
+	/// Nome, tipos e medidas do Pokémon escolhido, em SVG
+	measure 'Cabeçalho' =
+			VAR t2 = SELECTEDVALUE(Pokemon[tipo 2])
+			VAR cor2 = LOOKUPVALUE(Tipos[cor], Tipos[tipo], t2)
+			VAR svg =
+				"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 330 250' font-family='Segoe UI, sans-serif'><text x='0' y='34' font-size='22' fill='#aab1d4'>" & SELECTEDVALUE(Pokemon[número]) & "</text>"
+					& "<text x='0' y='86' font-size='44' font-weight='700' fill='#f4f6ff'>" & SELECTEDVALUE(Pokemon[nome]) & "</text>"
+					& "<rect y='110' width='106' height='34' rx='17' fill='" & [Cor do Pokémon] & "'/><text x='53' y='133' font-size='17' font-weight='600' fill='#12152a' text-anchor='middle'>" & SELECTEDVALUE(Pokemon[tipo 1]) & "</text>"
+					& IF(NOT ISBLANK(t2), "<rect x='116' y='110' width='106' height='34' rx='17' fill='" & cor2 & "'/><text x='169' y='133' font-size='17' font-weight='600' fill='#12152a' text-anchor='middle'>" & t2 & "</text>")
+					& "<text x='0' y='188' font-size='18' fill='#aab1d4'>Altura <tspan fill='#f4f6ff'>" & FORMAT(SELECTEDVALUE(Pokemon[altura]), "0.0", "pt-BR") & " m</tspan></text>"
+					& "<text x='140' y='188' font-size='18' fill='#aab1d4'>Peso <tspan fill='#f4f6ff'>" & FORMAT(SELECTEDVALUE(Pokemon[peso]), "0.0", "pt-BR") & " kg</tspan></text>"
+					& "<text x='0' y='222' font-size='18' fill='#aab1d4'>Soma dos atributos <tspan fill='#f4f6ff'>" & SELECTEDVALUE(Pokemon[total]) & "</tspan></text></svg>"
+			RETURN IF(HASONEVALUE(Pokemon[id]), "data:image/svg+xml;utf8," & SUBSTITUTE(svg, "#", "%23"))
+		displayFolder: Pokédex
+		dataCategory: ImageUrl
+
+	/// 1º Pokémon do seu time
+	measure 'Meu 1' =
+			SELECTEDVALUE('Time 1'[id], 6)
+		formatString: 0
+		isHidden
+		displayFolder: Batalha\Times
+
+	/// 2º Pokémon do seu time
+	measure 'Meu 2' =
+			SELECTEDVALUE('Time 2'[id], 9)
+		formatString: 0
+		isHidden
+		displayFolder: Batalha\Times
+
+	/// 3º Pokémon do seu time
+	measure 'Meu 3' =
+			SELECTEDVALUE('Time 3'[id], 3)
+		formatString: 0
+		isHidden
+		displayFolder: Batalha\Times
+
+	measure 'Rival 1' =
+			-- os três principais do treinador
+			VAR quem = SELECTEDVALUE(Treinadores[treinador], "Blaine")
+			VAR time = FILTER(ALL('Time do treinador'), 'Time do treinador'[treinador] = quem)
+			VAR primeiro = MAX(MAXX(time, 'Time do treinador'[posição]) - 2, 1)
+			RETURN MAXX(FILTER(time, 'Time do treinador'[posição] = primeiro + 0), 'Time do treinador'[pokemon])
+		formatString: 0
+		isHidden
+		displayFolder: Batalha\Times
+
+	measure 'Rival 2' =
+			-- os três principais do treinador
+			VAR quem = SELECTEDVALUE(Treinadores[treinador], "Blaine")
+			VAR time = FILTER(ALL('Time do treinador'), 'Time do treinador'[treinador] = quem)
+			VAR primeiro = MAX(MAXX(time, 'Time do treinador'[posição]) - 2, 1)
+			RETURN MAXX(FILTER(time, 'Time do treinador'[posição] = primeiro + 1), 'Time do treinador'[pokemon])
+		formatString: 0
+		isHidden
+		displayFolder: Batalha\Times
+
+	measure 'Rival 3' =
+			-- os três principais do treinador
+			VAR quem = SELECTEDVALUE(Treinadores[treinador], "Blaine")
+			VAR time = FILTER(ALL('Time do treinador'), 'Time do treinador'[treinador] = quem)
+			VAR primeiro = MAX(MAXX(time, 'Time do treinador'[posição]) - 2, 1)
+			RETURN MAXX(FILTER(time, 'Time do treinador'[posição] = primeiro + 2), 'Time do treinador'[pokemon])
+		formatString: 0
+		isHidden
+		displayFolder: Batalha\Times
+
+	measure 'Sua partida' =
+			SELECTEDVALUE(Partida[partida], 1)
+		formatString: 0
+		isHidden
+		displayFolder: Batalha\Times
+
+	measure 'Fichas' =
+			-- HP cheio e velocidade dos seis e as fichas dos nove confrontos possíveis, num texto só
+			VAR meus = {(1, [Meu 1]), (2, [Meu 2]), (3, [Meu 3])}
+			VAR todos = UNION(meus, {(4, [Rival 1]), (5, [Rival 2]), (6, [Rival 3])})
+			VAR hpMeus = CONCATENATEX(meus, VAR n = [Value2] RETURN Vida(LOOKUPVALUE(Pokemon[hp], Pokemon[id], n)), "|", [Value1])
+			VAR velocidades = CONCATENATEX(todos, VAR n = [Value2] RETURN COALESCE(LOOKUPVALUE(Pokemon[velocidade], Pokemon[id], n), 0), "|", [Value1])
+			VAR posicoes = SELECTCOLUMNS(GENERATESERIES(0, 8), "ordem", [Value], "a", INT([Value] / 3) + 1, "b", MOD([Value], 3) + 1)
+			VAR vazia = "-1|0|100|-1|0|100|-1|0|100|-1|0|100|1"
+			VAR ataco = CONCATENATEX(posicoes, VAR a = SWITCH([a], 1, [Meu 1], 2, [Meu 2], [Meu 3]) VAR b = SWITCH([b], 1, [Rival 1], 2, [Rival 2], [Rival 3]) RETURN COALESCE(LOOKUPVALUE(Confrontos[ficha], Confrontos[par], a * 1000 + b), vazia), "|", [ordem])
+			VAR defendo = CONCATENATEX(posicoes, VAR a = SWITCH([a], 1, [Rival 1], 2, [Rival 2], [Rival 3]) VAR b = SWITCH([b], 1, [Meu 1], 2, [Meu 2], [Meu 3]) RETURN COALESCE(LOOKUPVALUE(Confrontos[ficha], Confrontos[par], a * 1000 + b), vazia), "|", [ordem])
+			-- resposta do rival: ele escolhe o golpe por quem estava em campo e acerta quem está agora (27 combinações)
+			VAR respostas =
+				CONCATENATEX(
+					GENERATESERIES(0, 26),
+					VAR estava = SWITCH(INT([Value] / 9), 0, [Meu 1], 1, [Meu 2], [Meu 3])
+					VAR agora = SWITCH(INT(MOD([Value], 9) / 3), 0, [Meu 1], 1, [Meu 2], [Meu 3])
+					VAR rival = SWITCH(MOD([Value], 3), 0, [Rival 1], 1, [Rival 2], [Rival 3])
+					VAR vaga = LOOKUPVALUE(Confrontos[vaga], Confrontos[par], rival * 1000 + estava)
+					RETURN INT(COALESCE(LOOKUPVALUE(Danos[dano], Danos[chave], Chave(rival, agora, vaga)), -1) * 100) & "|" & INT(COALESCE(LOOKUPVALUE(Combate[precisão], Combate[pokemon], rival, Combate[vaga], vaga), 0) * 100 + 0.5),
+					"|",
+					[Value]
+				)
+			RETURN hpMeus & "|" & velocidades & "|" & ataco & "|" & defendo & "|" & respostas
+		isHidden
+		displayFolder: Batalha\Estados
+
+	measure 'Sorteios' =
+			-- o dano de tudo o que pode acontecer nos 12 turnos: 36 golpes seus e 27 respostas do rival por turno
+			VAR f = [Fichas]
+			VAR partida = [Sua partida]
+			VAR danos =
+				CONCATENATEX(
+					GENERATESERIES(0, 755),
+					VAR turno = INT([Value] / 63) + 1
+					VAR n = MOD([Value], 63)
+					VAR lugar = IF(n < 36, 10 + INT(n / 4) * 13 + MOD(n, 4) * 3, 172 + n * 2)
+					RETURN DanoSorteado(Le(f, lugar), Le(f, lugar + 1), partida, turno, IF(n < 36, 1, 4)),
+					"|",
+					[Value]
+				)
+			VAR comecos = CONCATENATEX(GENERATESERIES(0, 8), IF(Le(f, 4 + INT([Value] / 3)) >= Le(f, 7 + MOD([Value], 3)), 1, 0), "|", [Value])
+			RETURN danos & "|" & comecos & "|" & Le(f, 1) & "|" & Le(f, 2) & "|" & Le(f, 3)
+		isHidden
+		displayFolder: Batalha\Estados
+
+	/// Começo da batalha
+	measure 'Estado 0' =
+			-- começo: HP cheio, primeiro em campo e duas poções
+			VAR f = [Fichas]
+			VAR rivais = CONCATENATEX({(1, [Rival 1]), (2, [Rival 2]), (3, [Rival 3])}, VAR n = [Value2] RETURN IF(ISBLANK(n), 0, Vida(LOOKUPVALUE(Pokemon[hp], Pokemon[id], n))), "|", [Value1])
+			RETURN Le(f, 1) & "|" & Le(f, 2) & "|" & Le(f, 3) & "|" & rivais & "|1|2|0|1|1|0|0|0|1"
+		isHidden
+		displayFolder: Batalha\Estados
+
+	/// Batalha depois do turno 1
+	measure 'Estado 1' =
+			-- o estado passa de turno em turno numa tabela de uma linha: com variáveis comuns fica seis vezes mais lento
+			VAR s = [Sorteios]
+			VAR t0 = SELECTCOLUMNS({[Estado 0]}, "e", [Value])
+			VAR t1 = SELECTCOLUMNS(t0, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 1'[ação]), 1))
+			RETURN MAXX(t1, [e])
+		isHidden
+		displayFolder: Batalha\Estados
+
+	measure 'Botão 1' =
+			VAR e = [Estado 0]
+			VAR acao = SELECTEDVALUE('Turno 1'[ação])
+			RETURN IF(Le(e, 9) = 0 && PodeAgir(e, [Sorteios], acao) = 1, RotuloAcao(e, acao, [Meu 1], [Meu 2], [Meu 3]), " ")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	measure 'Cor 1' =
+			-- da cor do fundo enquanto a ação não puder ser usada
+			VAR e = [Estado 0]
+			RETURN IF(Le(e, 9) = 0 && PodeAgir(e, [Sorteios], SELECTEDVALUE('Turno 1'[ação])) = 1, "#2a3056", "#151930")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	/// Batalha depois do turno 2
+	measure 'Estado 2' =
+			-- o estado passa de turno em turno numa tabela de uma linha: com variáveis comuns fica seis vezes mais lento
+			VAR s = [Sorteios]
+			VAR t0 = SELECTCOLUMNS({[Estado 0]}, "e", [Value])
+			VAR t1 = SELECTCOLUMNS(t0, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 1'[ação]), 1))
+			VAR t2 = SELECTCOLUMNS(t1, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 2'[ação]), 2))
+			RETURN MAXX(t2, [e])
+		isHidden
+		displayFolder: Batalha\Estados
+
+	measure 'Botão 2' =
+			VAR e = [Estado 1]
+			VAR acao = SELECTEDVALUE('Turno 2'[ação])
+			RETURN IF(Le(e, 9) = 1 && PodeAgir(e, [Sorteios], acao) = 1, RotuloAcao(e, acao, [Meu 1], [Meu 2], [Meu 3]), " ")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	measure 'Cor 2' =
+			-- da cor do fundo enquanto a ação não puder ser usada
+			VAR e = [Estado 1]
+			RETURN IF(Le(e, 9) = 1 && PodeAgir(e, [Sorteios], SELECTEDVALUE('Turno 2'[ação])) = 1, "#2a3056", "#151930")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	/// Batalha depois do turno 3
+	measure 'Estado 3' =
+			-- o estado passa de turno em turno numa tabela de uma linha: com variáveis comuns fica seis vezes mais lento
+			VAR s = [Sorteios]
+			VAR t0 = SELECTCOLUMNS({[Estado 0]}, "e", [Value])
+			VAR t1 = SELECTCOLUMNS(t0, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 1'[ação]), 1))
+			VAR t2 = SELECTCOLUMNS(t1, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 2'[ação]), 2))
+			VAR t3 = SELECTCOLUMNS(t2, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 3'[ação]), 3))
+			RETURN MAXX(t3, [e])
+		isHidden
+		displayFolder: Batalha\Estados
+
+	measure 'Botão 3' =
+			VAR e = [Estado 2]
+			VAR acao = SELECTEDVALUE('Turno 3'[ação])
+			RETURN IF(Le(e, 9) = 2 && PodeAgir(e, [Sorteios], acao) = 1, RotuloAcao(e, acao, [Meu 1], [Meu 2], [Meu 3]), " ")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	measure 'Cor 3' =
+			-- da cor do fundo enquanto a ação não puder ser usada
+			VAR e = [Estado 2]
+			RETURN IF(Le(e, 9) = 2 && PodeAgir(e, [Sorteios], SELECTEDVALUE('Turno 3'[ação])) = 1, "#2a3056", "#151930")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	/// Batalha depois do turno 4
+	measure 'Estado 4' =
+			-- o estado passa de turno em turno numa tabela de uma linha: com variáveis comuns fica seis vezes mais lento
+			VAR s = [Sorteios]
+			VAR t0 = SELECTCOLUMNS({[Estado 0]}, "e", [Value])
+			VAR t1 = SELECTCOLUMNS(t0, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 1'[ação]), 1))
+			VAR t2 = SELECTCOLUMNS(t1, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 2'[ação]), 2))
+			VAR t3 = SELECTCOLUMNS(t2, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 3'[ação]), 3))
+			VAR t4 = SELECTCOLUMNS(t3, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 4'[ação]), 4))
+			RETURN MAXX(t4, [e])
+		isHidden
+		displayFolder: Batalha\Estados
+
+	measure 'Botão 4' =
+			VAR e = [Estado 3]
+			VAR acao = SELECTEDVALUE('Turno 4'[ação])
+			RETURN IF(Le(e, 9) = 3 && PodeAgir(e, [Sorteios], acao) = 1, RotuloAcao(e, acao, [Meu 1], [Meu 2], [Meu 3]), " ")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	measure 'Cor 4' =
+			-- da cor do fundo enquanto a ação não puder ser usada
+			VAR e = [Estado 3]
+			RETURN IF(Le(e, 9) = 3 && PodeAgir(e, [Sorteios], SELECTEDVALUE('Turno 4'[ação])) = 1, "#2a3056", "#151930")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	/// Batalha depois do turno 5
+	measure 'Estado 5' =
+			-- o estado passa de turno em turno numa tabela de uma linha: com variáveis comuns fica seis vezes mais lento
+			VAR s = [Sorteios]
+			VAR t0 = SELECTCOLUMNS({[Estado 0]}, "e", [Value])
+			VAR t1 = SELECTCOLUMNS(t0, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 1'[ação]), 1))
+			VAR t2 = SELECTCOLUMNS(t1, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 2'[ação]), 2))
+			VAR t3 = SELECTCOLUMNS(t2, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 3'[ação]), 3))
+			VAR t4 = SELECTCOLUMNS(t3, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 4'[ação]), 4))
+			VAR t5 = SELECTCOLUMNS(t4, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 5'[ação]), 5))
+			RETURN MAXX(t5, [e])
+		isHidden
+		displayFolder: Batalha\Estados
+
+	measure 'Botão 5' =
+			VAR e = [Estado 4]
+			VAR acao = SELECTEDVALUE('Turno 5'[ação])
+			RETURN IF(Le(e, 9) = 4 && PodeAgir(e, [Sorteios], acao) = 1, RotuloAcao(e, acao, [Meu 1], [Meu 2], [Meu 3]), " ")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	measure 'Cor 5' =
+			-- da cor do fundo enquanto a ação não puder ser usada
+			VAR e = [Estado 4]
+			RETURN IF(Le(e, 9) = 4 && PodeAgir(e, [Sorteios], SELECTEDVALUE('Turno 5'[ação])) = 1, "#2a3056", "#151930")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	/// Batalha depois do turno 6
+	measure 'Estado 6' =
+			-- o estado passa de turno em turno numa tabela de uma linha: com variáveis comuns fica seis vezes mais lento
+			VAR s = [Sorteios]
+			VAR t0 = SELECTCOLUMNS({[Estado 0]}, "e", [Value])
+			VAR t1 = SELECTCOLUMNS(t0, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 1'[ação]), 1))
+			VAR t2 = SELECTCOLUMNS(t1, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 2'[ação]), 2))
+			VAR t3 = SELECTCOLUMNS(t2, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 3'[ação]), 3))
+			VAR t4 = SELECTCOLUMNS(t3, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 4'[ação]), 4))
+			VAR t5 = SELECTCOLUMNS(t4, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 5'[ação]), 5))
+			VAR t6 = SELECTCOLUMNS(t5, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 6'[ação]), 6))
+			RETURN MAXX(t6, [e])
+		isHidden
+		displayFolder: Batalha\Estados
+
+	measure 'Botão 6' =
+			VAR e = [Estado 5]
+			VAR acao = SELECTEDVALUE('Turno 6'[ação])
+			RETURN IF(Le(e, 9) = 5 && PodeAgir(e, [Sorteios], acao) = 1, RotuloAcao(e, acao, [Meu 1], [Meu 2], [Meu 3]), " ")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	measure 'Cor 6' =
+			-- da cor do fundo enquanto a ação não puder ser usada
+			VAR e = [Estado 5]
+			RETURN IF(Le(e, 9) = 5 && PodeAgir(e, [Sorteios], SELECTEDVALUE('Turno 6'[ação])) = 1, "#2a3056", "#151930")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	/// Batalha depois do turno 7
+	measure 'Estado 7' =
+			-- o estado passa de turno em turno numa tabela de uma linha: com variáveis comuns fica seis vezes mais lento
+			VAR s = [Sorteios]
+			VAR t0 = SELECTCOLUMNS({[Estado 0]}, "e", [Value])
+			VAR t1 = SELECTCOLUMNS(t0, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 1'[ação]), 1))
+			VAR t2 = SELECTCOLUMNS(t1, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 2'[ação]), 2))
+			VAR t3 = SELECTCOLUMNS(t2, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 3'[ação]), 3))
+			VAR t4 = SELECTCOLUMNS(t3, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 4'[ação]), 4))
+			VAR t5 = SELECTCOLUMNS(t4, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 5'[ação]), 5))
+			VAR t6 = SELECTCOLUMNS(t5, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 6'[ação]), 6))
+			VAR t7 = SELECTCOLUMNS(t6, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 7'[ação]), 7))
+			RETURN MAXX(t7, [e])
+		isHidden
+		displayFolder: Batalha\Estados
+
+	measure 'Botão 7' =
+			VAR e = [Estado 6]
+			VAR acao = SELECTEDVALUE('Turno 7'[ação])
+			RETURN IF(Le(e, 9) = 6 && PodeAgir(e, [Sorteios], acao) = 1, RotuloAcao(e, acao, [Meu 1], [Meu 2], [Meu 3]), " ")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	measure 'Cor 7' =
+			-- da cor do fundo enquanto a ação não puder ser usada
+			VAR e = [Estado 6]
+			RETURN IF(Le(e, 9) = 6 && PodeAgir(e, [Sorteios], SELECTEDVALUE('Turno 7'[ação])) = 1, "#2a3056", "#151930")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	/// Batalha depois do turno 8
+	measure 'Estado 8' =
+			-- o estado passa de turno em turno numa tabela de uma linha: com variáveis comuns fica seis vezes mais lento
+			VAR s = [Sorteios]
+			VAR t0 = SELECTCOLUMNS({[Estado 0]}, "e", [Value])
+			VAR t1 = SELECTCOLUMNS(t0, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 1'[ação]), 1))
+			VAR t2 = SELECTCOLUMNS(t1, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 2'[ação]), 2))
+			VAR t3 = SELECTCOLUMNS(t2, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 3'[ação]), 3))
+			VAR t4 = SELECTCOLUMNS(t3, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 4'[ação]), 4))
+			VAR t5 = SELECTCOLUMNS(t4, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 5'[ação]), 5))
+			VAR t6 = SELECTCOLUMNS(t5, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 6'[ação]), 6))
+			VAR t7 = SELECTCOLUMNS(t6, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 7'[ação]), 7))
+			VAR t8 = SELECTCOLUMNS(t7, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 8'[ação]), 8))
+			RETURN MAXX(t8, [e])
+		isHidden
+		displayFolder: Batalha\Estados
+
+	measure 'Botão 8' =
+			VAR e = [Estado 7]
+			VAR acao = SELECTEDVALUE('Turno 8'[ação])
+			RETURN IF(Le(e, 9) = 7 && PodeAgir(e, [Sorteios], acao) = 1, RotuloAcao(e, acao, [Meu 1], [Meu 2], [Meu 3]), " ")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	measure 'Cor 8' =
+			-- da cor do fundo enquanto a ação não puder ser usada
+			VAR e = [Estado 7]
+			RETURN IF(Le(e, 9) = 7 && PodeAgir(e, [Sorteios], SELECTEDVALUE('Turno 8'[ação])) = 1, "#2a3056", "#151930")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	/// Batalha depois do turno 9
+	measure 'Estado 9' =
+			-- o estado passa de turno em turno numa tabela de uma linha: com variáveis comuns fica seis vezes mais lento
+			VAR s = [Sorteios]
+			VAR t0 = SELECTCOLUMNS({[Estado 0]}, "e", [Value])
+			VAR t1 = SELECTCOLUMNS(t0, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 1'[ação]), 1))
+			VAR t2 = SELECTCOLUMNS(t1, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 2'[ação]), 2))
+			VAR t3 = SELECTCOLUMNS(t2, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 3'[ação]), 3))
+			VAR t4 = SELECTCOLUMNS(t3, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 4'[ação]), 4))
+			VAR t5 = SELECTCOLUMNS(t4, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 5'[ação]), 5))
+			VAR t6 = SELECTCOLUMNS(t5, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 6'[ação]), 6))
+			VAR t7 = SELECTCOLUMNS(t6, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 7'[ação]), 7))
+			VAR t8 = SELECTCOLUMNS(t7, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 8'[ação]), 8))
+			VAR t9 = SELECTCOLUMNS(t8, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 9'[ação]), 9))
+			RETURN MAXX(t9, [e])
+		isHidden
+		displayFolder: Batalha\Estados
+
+	measure 'Botão 9' =
+			VAR e = [Estado 8]
+			VAR acao = SELECTEDVALUE('Turno 9'[ação])
+			RETURN IF(Le(e, 9) = 8 && PodeAgir(e, [Sorteios], acao) = 1, RotuloAcao(e, acao, [Meu 1], [Meu 2], [Meu 3]), " ")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	measure 'Cor 9' =
+			-- da cor do fundo enquanto a ação não puder ser usada
+			VAR e = [Estado 8]
+			RETURN IF(Le(e, 9) = 8 && PodeAgir(e, [Sorteios], SELECTEDVALUE('Turno 9'[ação])) = 1, "#2a3056", "#151930")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	/// Batalha depois do turno 10
+	measure 'Estado 10' =
+			-- o estado passa de turno em turno numa tabela de uma linha: com variáveis comuns fica seis vezes mais lento
+			VAR s = [Sorteios]
+			VAR t0 = SELECTCOLUMNS({[Estado 0]}, "e", [Value])
+			VAR t1 = SELECTCOLUMNS(t0, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 1'[ação]), 1))
+			VAR t2 = SELECTCOLUMNS(t1, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 2'[ação]), 2))
+			VAR t3 = SELECTCOLUMNS(t2, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 3'[ação]), 3))
+			VAR t4 = SELECTCOLUMNS(t3, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 4'[ação]), 4))
+			VAR t5 = SELECTCOLUMNS(t4, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 5'[ação]), 5))
+			VAR t6 = SELECTCOLUMNS(t5, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 6'[ação]), 6))
+			VAR t7 = SELECTCOLUMNS(t6, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 7'[ação]), 7))
+			VAR t8 = SELECTCOLUMNS(t7, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 8'[ação]), 8))
+			VAR t9 = SELECTCOLUMNS(t8, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 9'[ação]), 9))
+			VAR t10 = SELECTCOLUMNS(t9, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 10'[ação]), 10))
+			RETURN MAXX(t10, [e])
+		isHidden
+		displayFolder: Batalha\Estados
+
+	measure 'Botão 10' =
+			VAR e = [Estado 9]
+			VAR acao = SELECTEDVALUE('Turno 10'[ação])
+			RETURN IF(Le(e, 9) = 9 && PodeAgir(e, [Sorteios], acao) = 1, RotuloAcao(e, acao, [Meu 1], [Meu 2], [Meu 3]), " ")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	measure 'Cor 10' =
+			-- da cor do fundo enquanto a ação não puder ser usada
+			VAR e = [Estado 9]
+			RETURN IF(Le(e, 9) = 9 && PodeAgir(e, [Sorteios], SELECTEDVALUE('Turno 10'[ação])) = 1, "#2a3056", "#151930")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	/// Batalha depois do turno 11
+	measure 'Estado 11' =
+			-- o estado passa de turno em turno numa tabela de uma linha: com variáveis comuns fica seis vezes mais lento
+			VAR s = [Sorteios]
+			VAR t0 = SELECTCOLUMNS({[Estado 0]}, "e", [Value])
+			VAR t1 = SELECTCOLUMNS(t0, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 1'[ação]), 1))
+			VAR t2 = SELECTCOLUMNS(t1, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 2'[ação]), 2))
+			VAR t3 = SELECTCOLUMNS(t2, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 3'[ação]), 3))
+			VAR t4 = SELECTCOLUMNS(t3, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 4'[ação]), 4))
+			VAR t5 = SELECTCOLUMNS(t4, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 5'[ação]), 5))
+			VAR t6 = SELECTCOLUMNS(t5, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 6'[ação]), 6))
+			VAR t7 = SELECTCOLUMNS(t6, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 7'[ação]), 7))
+			VAR t8 = SELECTCOLUMNS(t7, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 8'[ação]), 8))
+			VAR t9 = SELECTCOLUMNS(t8, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 9'[ação]), 9))
+			VAR t10 = SELECTCOLUMNS(t9, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 10'[ação]), 10))
+			VAR t11 = SELECTCOLUMNS(t10, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 11'[ação]), 11))
+			RETURN MAXX(t11, [e])
+		isHidden
+		displayFolder: Batalha\Estados
+
+	measure 'Botão 11' =
+			VAR e = [Estado 10]
+			VAR acao = SELECTEDVALUE('Turno 11'[ação])
+			RETURN IF(Le(e, 9) = 10 && PodeAgir(e, [Sorteios], acao) = 1, RotuloAcao(e, acao, [Meu 1], [Meu 2], [Meu 3]), " ")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	measure 'Cor 11' =
+			-- da cor do fundo enquanto a ação não puder ser usada
+			VAR e = [Estado 10]
+			RETURN IF(Le(e, 9) = 10 && PodeAgir(e, [Sorteios], SELECTEDVALUE('Turno 11'[ação])) = 1, "#2a3056", "#151930")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	/// Batalha depois do turno 12
+	measure 'Estado 12' =
+			-- o estado passa de turno em turno numa tabela de uma linha: com variáveis comuns fica seis vezes mais lento
+			VAR s = [Sorteios]
+			VAR t0 = SELECTCOLUMNS({[Estado 0]}, "e", [Value])
+			VAR t1 = SELECTCOLUMNS(t0, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 1'[ação]), 1))
+			VAR t2 = SELECTCOLUMNS(t1, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 2'[ação]), 2))
+			VAR t3 = SELECTCOLUMNS(t2, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 3'[ação]), 3))
+			VAR t4 = SELECTCOLUMNS(t3, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 4'[ação]), 4))
+			VAR t5 = SELECTCOLUMNS(t4, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 5'[ação]), 5))
+			VAR t6 = SELECTCOLUMNS(t5, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 6'[ação]), 6))
+			VAR t7 = SELECTCOLUMNS(t6, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 7'[ação]), 7))
+			VAR t8 = SELECTCOLUMNS(t7, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 8'[ação]), 8))
+			VAR t9 = SELECTCOLUMNS(t8, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 9'[ação]), 9))
+			VAR t10 = SELECTCOLUMNS(t9, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 10'[ação]), 10))
+			VAR t11 = SELECTCOLUMNS(t10, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 11'[ação]), 11))
+			VAR t12 = SELECTCOLUMNS(t11, "e", JogaTurno([e], s, SELECTEDVALUE('Turno 12'[ação]), 12))
+			RETURN MAXX(t12, [e])
+		isHidden
+		displayFolder: Batalha\Estados
+
+	measure 'Botão 12' =
+			VAR e = [Estado 11]
+			VAR acao = SELECTEDVALUE('Turno 12'[ação])
+			RETURN IF(Le(e, 9) = 11 && PodeAgir(e, [Sorteios], acao) = 1, RotuloAcao(e, acao, [Meu 1], [Meu 2], [Meu 3]), " ")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	measure 'Cor 12' =
+			-- da cor do fundo enquanto a ação não puder ser usada
+			VAR e = [Estado 11]
+			RETURN IF(Le(e, 9) = 11 && PodeAgir(e, [Sorteios], SELECTEDVALUE('Turno 12'[ação])) = 1, "#2a3056", "#151930")
+		isHidden
+		displayFolder: Batalha\Botões
+
+	/// Quem venceu; no turno 12, ganha quem tiver mais HP
+	measure 'Resultado' =
+			Resultado([Estado 12], 12)
+		displayFolder: Batalha
+
+	/// A tela da batalha, desenhada em SVG com o que aconteceu no último turno
+	measure 'Arena' =
+			-- calculado dentro de uma tabela de uma linha, que é bem mais rápido do que com variáveis soltas
+			MAXX(
+				SELECTCOLUMNS({{[Estado 12]}}, "e", [Value], "f", [Fichas], "s", [Sorteios]),
+				VAR e = [e]
+				VAR turnos = Le(e, 9)
+				VAR treinador = SELECTEDVALUE(Treinadores[treinador], "Blaine")
+				VAR meuCampo = Le(e, 10)
+				VAR rivalCampo = Le(e, 11)
+				VAR idMeu = SWITCH(meuCampo, 1, [Meu 1], 2, [Meu 2], [Meu 3])
+				VAR idRival = SWITCH(rivalCampo, 1, [Rival 1], 2, [Rival 2], [Rival 3])
+				VAR hpMeu = Le(e, meuCampo)
+				VAR hpRival = Le(e, 3 + rivalCampo)
+				VAR hpMeuAntes = IF(turnos = 0, hpMeu, Le(e, 13))
+				VAR hpRivalAntes = IF(turnos = 0, hpRival, Le(e, 14))
+				VAR acao = Le(e, 12)
+				VAR f = [f]
+				VAR s = [s]
+				VAR partida = [Sua partida]
+				VAR turno = MAX(turnos, 1)
+				VAR vaga = Le(f, LugarDoGolpe(1, Le(e, 15), rivalCampo, 5))
+				VAR sorteMeu = IF(acao >= 1 && acao <= 4, Le(s, turno * 63 - 79 + meuCampo * 12 + rivalCampo * 4 + acao), 0)
+				VAR sorteRival = Le(s, turno * 63 - 39 + Le(e, 15) * 9 + meuCampo * 3 + rivalCampo)
+				VAR comeco = acao >= 5 || Le(s, 753 + meuCampo * 3 + rivalCampo) = 1
+				-- -1 quando nem chegou a atacar
+				VAR meuDano = IF(NOT comeco && sorteRival >= hpMeuAntes, -1, sorteMeu)
+				VAR rivalDano = IF(comeco && sorteMeu >= hpRivalAntes, -1, sorteRival)
+				VAR eficaciaMeu = Le(f, LugarDoGolpe(0, meuCampo, rivalCampo, IF(acao >= 1 && acao <= 4, acao, 1)) + 2)
+				VAR eficaciaRival = Le(f, LugarDoGolpe(1, meuCampo, rivalCampo, vaga) + 2)
+				VAR criticoMeu = IF(Sorte(partida, turno, 2) < 1 / 16, 1, 0)
+				VAR criticoRival = IF(Sorte(partida, turno, 5) < 1 / 16, 1, 0)
+				-- quem ataca primeiro aparece primeiro
+				VAR tMeu = IF(comeco, 0.4, 2.2)
+				VAR tRival = IF(comeco, 2.2, 0.4)
+				VAR meuAtaca = turnos > 0 && acao <= 4 && meuDano >= 0
+				VAR rivalAtaca = turnos > 0 && rivalDano >= 0
+				VAR caiu = 3.4
+				VAR proximoMeu = Le(e, 7)
+				VAR proximoRival = SWITCH(TRUE(), Le(e, 4) > 0, 1, Le(e, 5) > 0, 2, Le(e, 6) > 0, 3, rivalCampo)
+				VAR idProximoMeu = SWITCH(proximoMeu, 1, [Meu 1], 2, [Meu 2], [Meu 3])
+				VAR idProximoRival = SWITCH(proximoRival, 1, [Rival 1], 2, [Rival 2], [Rival 3])
+				VAR nomeMeu = LOOKUPVALUE(Pokemon[nome], Pokemon[id], idMeu)
+				VAR nomeRival = LOOKUPVALUE(Pokemon[nome], Pokemon[id], idRival)
+				VAR corChao = LOOKUPVALUE(Tipos[cor], Tipos[tipo], LOOKUPVALUE(Pokemon[tipo 1], Pokemon[id], [Rival 1]))
+				VAR fraseMinha =
+					SWITCH(
+						TRUE(),
+						acao = 5, "Você usou uma poção em " & nomeMeu & ".",
+						acao >= 6, "Você trocou para " & nomeMeu & ".",
+						FraseGolpe(nomeMeu, LOOKUPVALUE(Combate[nome do golpe], Combate[pokemon], idMeu, Combate[vaga], acao), meuDano, eficaciaMeu, criticoMeu)
+					)
+				VAR fraseRival = FraseGolpe(nomeRival & " do rival", LOOKUPVALUE(Combate[nome do golpe], Combate[pokemon], idRival, Combate[vaga], vaga), rivalDano, eficaciaRival, criticoRival)
+				VAR linha1 = SWITCH(TRUE(), turnos = 0, treinador & " quer batalhar!", comeco, fraseMinha, fraseRival)
+				VAR linha2 = SWITCH(TRUE(), turnos = 0, "Escolha o golpe do turno 1.", comeco, fraseRival, fraseMinha)
+				VAR aparece = "<animate attributeName='opacity' values='0;0;1' keyTimes='0;.9;1' dur='2.2s'/>"
+				VAR resultado = Resultado(e, 12)
+				VAR tamanhoRival = COUNTROWS(FILTER({[Rival 1], [Rival 2], [Rival 3]}, [Value] > 0))
+				VAR entraMeu = IF(hpMeu = 0 && proximoMeu <> meuCampo, "<g opacity='0'>" & SvgSprite(LOOKUPVALUE(Sprites[imagem], Sprites[figura], -idProximoMeu), 100, 160, 270, 0, 0, 0, 0) & "<animate attributeName='opacity' to='1' begin='4.1s' dur='.4s' fill='freeze'/></g>")
+				VAR entraRival = IF(hpRival = 0 && proximoRival <> rivalCampo, "<g opacity='0'>" & SvgSprite(LOOKUPVALUE(Sprites[imagem], Sprites[figura], idProximoRival), 580, 30, 230, 0, 0, 0, 0) & "<animate attributeName='opacity' to='1' begin='4.1s' dur='.4s' fill='freeze'/></g>")
+				VAR svg =
+					"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 520' font-family='Segoe UI, sans-serif'>"
+						& "<rect width='900' height='520' rx='24' fill='#1e2340'/><path d='M0 250h900v166H0z' fill='#2a3056'/>"
+						& "<ellipse cx='695' cy='252' rx='170' ry='34' fill='" & corChao & "' opacity='.55'/><ellipse cx='235' cy='412' rx='215' ry='40' fill='" & corChao & "' opacity='.55'/>"
+						& SvgSprite(LOOKUPVALUE(Sprites[imagem], Sprites[figura], idRival), 580, 30, 230, -50, IF(rivalAtaca, tRival, 0), IF(meuAtaca && meuDano > 0, tMeu + 0.3, 0), IF(turnos > 0 && hpRival = 0, caiu, 0))
+						& SvgSprite(LOOKUPVALUE(Sprites[imagem], Sprites[figura], -idMeu), 100, 160, 270, 50, IF(meuAtaca, tMeu, 0), IF(rivalAtaca && rivalDano > 0, tRival + 0.3, 0), IF(turnos > 0 && hpMeu = 0, caiu, 0))
+						& entraRival & entraMeu
+						& SvgPainel(30, 30, idRival, hpRivalAntes, hpRival, tMeu + 0.3, SvgTime(Le(e, 4), Le(e, 5), Le(e, 6), tamanhoRival))
+						& SvgPainel(560, 304, idMeu, hpMeuAntes, hpMeu, tRival + 0.3, SvgTime(Le(e, 1), Le(e, 2), Le(e, 3), 3))
+						& IF(meuAtaca, SvgDano(695, 120, meuDano, tMeu + 0.3)) & IF(rivalAtaca, SvgDano(235, 240, rivalDano, tRival + 0.3))
+						& "<path d='M0 416h900v80a24 24 0 0 1-24 24H24a24 24 0 0 1-24-24z' fill='#151930'/>"
+						& "<text x='30' y='456' font-size='22' fill='#f4f6ff'>" & linha1 & "</text><text x='30' y='492' font-size='22' fill='#f4f6ff'>" & linha2 & IF(turnos > 0, aparece) & "</text>"
+						& IF(
+							resultado <> "Em andamento",
+							"<g><rect x='300' y='130' width='300' height='130' rx='20' fill='" & IF(LEFT(resultado, 1) = "V", "#ffd23e", "#ff6f76") & "'/><text x='450' y='192' font-size='34' font-weight='700' fill='#12152a' text-anchor='middle'>" & resultado & "</text><text x='450' y='228' font-size='19' fill='#12152a' text-anchor='middle'>em " & turnos & " turnos</text><animate attributeName='opacity' values='0;0;1' keyTimes='0;.93;1' dur='4.6s'/></g>"
+						)
+						& "</svg>"
+				RETURN "data:image/svg+xml;utf8," & SUBSTITUTE(svg, "#", "%23")
+			)
+		displayFolder: Batalha
+		dataCategory: ImageUrl
+
+	/// Pokémon diferentes no time do treinador
+	measure 'Adversários' =
+			-- só o time do treinador escolhido
+			COUNTROWS(DISTINCT('Time do treinador'[pokemon]))
+		formatString: 0
+		displayFolder: Confrontos
+
+	/// Quantos do time do treinador ele venceria sozinho, um de cada vez e com HP cheio
+	measure 'Vence quantos' =
+			VAR time = DISTINCT('Time do treinador'[pokemon])
+			VAR pares = CALCULATETABLE(Confrontos, TREATAS(time, Confrontos[defensor]))
+			RETURN
+				IF(
+					ISINSCOPE(Pokemon[nome]),
+					SUMX(
+						pares,
+						VAR eu = Confrontos[atacante]
+						VAR ele = Confrontos[defensor]
+						VAR meus = Confrontos[turnos para vencer]
+						VAR dele = LOOKUPVALUE(Confrontos[turnos para vencer], Confrontos[par], ele * 1000 + eu)
+						VAR souMaisRapido = LOOKUPVALUE(Pokemon[velocidade], Pokemon[id], eu) >= LOOKUPVALUE(Pokemon[velocidade], Pokemon[id], ele)
+						RETURN IF(meus < dele || (meus = dele && meus < 99 && souMaisRapido), 1, 0)
+					)
+				)
+		formatString: 0
+		displayFolder: Confrontos
+
+	/// Média do HP do adversário que o melhor golpe tira por turno
+	measure 'Dano que causa' =
+			VAR time = DISTINCT('Time do treinador'[pokemon])
+			VAR pares = CALCULATETABLE(Confrontos, TREATAS(time, Confrontos[defensor]))
+			RETURN AVERAGEX(pares, VAR d = Confrontos[defensor] RETURN MIN(1, DIVIDE(Confrontos[dano esperado], Vida(LOOKUPVALUE(Pokemon[hp], Pokemon[id], d)))))
+		formatString: 0%
+		displayFolder: Confrontos
+
+	/// Média do próprio HP que perde por turno
+	measure 'Dano que recebe' =
+			VAR time = DISTINCT('Time do treinador'[pokemon])
+			VAR pares = CALCULATETABLE(Confrontos, TREATAS(time, Confrontos[defensor]))
+			VAR contra = CALCULATETABLE(Confrontos, REMOVEFILTERS(Pokemon), TREATAS(time, Confrontos[atacante]), TREATAS(VALUES(Pokemon[id]), Confrontos[defensor]))
+			RETURN AVERAGEX(contra, VAR d = Confrontos[defensor] RETURN MIN(1, DIVIDE(Confrontos[dano esperado], Vida(LOOKUPVALUE(Pokemon[hp], Pokemon[id], d)))))
+		formatString: 0%
+		displayFolder: Confrontos
+
+	/// Dano que causa menos o que recebe
+	measure 'Saldo do confronto' =
+			[Dano que causa] - [Dano que recebe]
+		formatString: +0%;-0%;0%
+		displayFolder: Confrontos
+
+	/// Multiplicador de um tipo contra outro
+	measure 'Eficácia do tipo' =
+			IF(HASONEVALUE(Eficacia[ataca]) && HASONEVALUE(Eficacia[defende]), MAX(Eficacia[multiplicador]))
+		formatString: 0.##
+		displayFolder: Confrontos
+
+	measure 'Cor da eficácia' =
+			SWITCH([Eficácia do tipo], 2, "#6fd67a", 0.5, "#8a3d4b", 0, "#0c0f20", "#1e2340")
+		displayFolder: Confrontos
+
+	measure 'Cor do texto da eficácia' =
+			SWITCH([Eficácia do tipo], 2, "#12152a", 0.5, "#f4f6ff", 0, "#aab1d4", "#1e2340")
+		displayFolder: Confrontos
+
+	measure 'Ataque médio' =
+			AVERAGE(Pokemon[ataque])
+		formatString: 0
+		displayFolder: Números
+
+	measure 'Defesa média' =
+			AVERAGE(Pokemon[defesa])
+		formatString: 0
+		displayFolder: Números
+
+	/// Média da soma dos seis atributos
+	measure 'Soma dos atributos' =
+			AVERAGE(Pokemon[total])
+		formatString: 0
+		displayFolder: Números
+
+	column Vazia
+		dataType: string
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Vazia]
+
+	partition Medidas = calculated
+		mode: import
+		source = ROW("Vazia", BLANK())

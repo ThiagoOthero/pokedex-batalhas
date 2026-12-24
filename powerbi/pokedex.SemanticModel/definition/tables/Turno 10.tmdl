@@ -1,0 +1,14 @@
+/// Jogada do turno 10: 1 a 4 são golpes, 5 é a poção, 6 a 8 trocam de Pokémon
+table 'Turno 10'
+	isHidden
+
+	column ação
+		dataType: int64
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [ação]
+
+	partition 'Turno 10' = calculated
+		mode: import
+		source =
+				SELECTCOLUMNS(GENERATESERIES(1, 8), "ação", [Value])

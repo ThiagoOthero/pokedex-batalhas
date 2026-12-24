@@ -1,0 +1,41 @@
+/// Líderes de ginásio, Elite dos Quatro e o campeão
+table Treinadores
+
+	column treinador
+		dataType: string
+		summarizeBy: none
+		sourceColumn: treinador
+		sortByColumn: ordem
+
+	column local
+		dataType: string
+		summarizeBy: none
+		sourceColumn: local
+
+	column ordem
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: ordem
+
+	partition Treinadores = m
+		mode: import
+		source =
+				#table(
+					type table [ordem = Int64.Type, treinador = text, local = text],
+					{
+						{1, "Brock", "Ginásio de Pewter"},
+						{2, "Misty", "Ginásio de Cerulean"},
+						{3, "Lt. Surge", "Ginásio de Vermilion"},
+						{4, "Erika", "Ginásio de Celadon"},
+						{5, "Koga", "Ginásio de Fuchsia"},
+						{6, "Sabrina", "Ginásio de Saffron"},
+						{7, "Blaine", "Ginásio de Cinnabar"},
+						{8, "Giovanni", "Ginásio de Viridian"},
+						{9, "Lorelei", "Elite dos Quatro"},
+						{10, "Bruno", "Elite dos Quatro"},
+						{11, "Agatha", "Elite dos Quatro"},
+						{12, "Lance", "Elite dos Quatro"},
+						{13, "Blue", "Campeão da Liga"}
+					}
+				)

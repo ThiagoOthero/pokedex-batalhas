@@ -1,0 +1,53 @@
+/// Os 18 tipos, com nome e cor
+table Tipos
+
+	column tipo
+		dataType: string
+		summarizeBy: none
+		sourceColumn: tipo
+		sortByColumn: ordem
+
+	column cor
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: cor
+
+	column chave
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: chave
+
+	column ordem
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: ordem
+
+	partition Tipos = m
+		mode: import
+		source =
+				#table(
+					type table [chave = text, tipo = text, cor = text, ordem = Int64.Type],
+					{
+						{"normal", "Normal", "#c3c5b4", 1},
+						{"fire", "Fogo", "#ff8551", 2},
+						{"water", "Água", "#62a8ff", 3},
+						{"electric", "Elétrico", "#ffd23e", 4},
+						{"grass", "Planta", "#6fd67a", 5},
+						{"ice", "Gelo", "#86e4e8", 6},
+						{"fighting", "Lutador", "#ff6f76", 7},
+						{"poison", "Veneno", "#cb84f2", 8},
+						{"ground", "Terra", "#e6b071", 9},
+						{"flying", "Voador", "#a5b5ff", 10},
+						{"psychic", "Psíquico", "#ff7fae", 11},
+						{"bug", "Inseto", "#bcd94a", 12},
+						{"rock", "Pedra", "#d2ba76", 13},
+						{"ghost", "Fantasma", "#a794ff", 14},
+						{"dragon", "Dragão", "#8f8bff", 15},
+						{"dark", "Sombrio", "#a898ad", 16},
+						{"steel", "Aço", "#a3c0d3", 17},
+						{"fairy", "Fada", "#ffa8e4", 18}
+					}
+				)

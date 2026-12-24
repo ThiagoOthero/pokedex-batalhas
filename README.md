@@ -48,6 +48,12 @@ Na dificuldade fácil o rival usa o time original e erra bastante. Do normal par
 
 Em 260 batalhas simuladas por dificuldade, com um time de seis equilibrado e no mesmo nível do treinador, o rival não vence nenhuma no fácil, 30% no normal, 57% no difícil e 83% no mestre. Com um time montado contra ele, cai para 10%, 37% e 64%.
 
+## No Power BI
+
+A pasta [`powerbi`](powerbi) tem a mesma Pokédex como relatório do Power BI, com uma batalha de 3 contra 3 feita só com DAX, os melhores Pokémon contra cada treinador e gráficos dos atributos.
+
+[![Batalha dentro do Power BI](imagens/powerbi-batalha.jpg)](powerbi)
+
 ## O que ficou de fora
 
 Habilidades, itens equipados, clima e golpes de dois turnos, como Solar Beam e Fly. Os golpes que cada Pokémon aprende são os de FireRed e LeafGreen, com tipos, poder e precisão atuais.

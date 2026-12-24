@@ -1,0 +1,96 @@
+/// Os quatro golpes de batalha de cada Pokémon: os de maior dano, um por tipo
+table Combate
+	isHidden
+
+	column pokemon
+		dataType: int64
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [pokemon]
+
+	column vaga
+		dataType: int64
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [vaga]
+
+	column golpe
+		dataType: int64
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [golpe]
+
+	column 'nome do golpe'
+		dataType: string
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [nome do golpe]
+
+	column tipo
+		dataType: string
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [tipo]
+
+	column físico
+		dataType: boolean
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [físico]
+
+	column poder
+		dataType: double
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [poder]
+
+	column precisão
+		dataType: double
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [precisão]
+
+	column 'mesmo tipo'
+		dataType: double
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [mesmo tipo]
+
+	partition Combate = calculated
+		mode: import
+		source =
+				VAR opcoes =
+					ADDCOLUMNS(
+						FILTER(
+							NATURALINNERJOIN(
+								SELECTCOLUMNS(Aprende, "pokemon", Aprende[pokemon], "golpe", Aprende[golpe] + 0),
+								SELECTCOLUMNS(Golpes, "golpe", Golpes[golpe] + 0, "nome do golpe", Golpes[nome do golpe], "tipo", Golpes[tipo do golpe], "físico", Golpes[classe] = "Físico", "poder", Golpes[poder] * Golpes[acertos], "precisão", COALESCE(Golpes[precisão], 100) / 100)
+							),
+							[poder] > 0
+						),
+						"mesmo tipo", IF([tipo] = LOOKUPVALUE(Pokemon[tipo 1], Pokemon[id], [pokemon]) || [tipo] = LOOKUPVALUE(Pokemon[tipo 2], Pokemon[id], [pokemon]), 1.5, 1),
+						"ataque", IF([físico], LOOKUPVALUE(Pokemon[ataque], Pokemon[id], [pokemon]), LOOKUPVALUE(Pokemon[ataqueEsp], Pokemon[id], [pokemon]))
+					)
+				VAR comNota = ADDCOLUMNS(opcoes, "nota", [poder] * [precisão] * [mesmo tipo] * Atributo([ataque]) - [golpe] / 100000)
+				-- o melhor golpe de cada tipo
+				VAR umPorTipo =
+					FILTER(
+						comNota,
+						VAR p = [pokemon] VAR t = [tipo] VAR n = [nota]
+						RETURN ISEMPTY(FILTER(comNota, [pokemon] = p && [tipo] = t && [nota] > n))
+					)
+				VAR quatro =
+					FILTER(
+						ADDCOLUMNS(umPorTipo, "vaga", VAR p = [pokemon] VAR n = [nota] RETURN COUNTROWS(FILTER(umPorTipo, [pokemon] = p && [nota] >= n))),
+						[vaga] <= 4
+					)
+				VAR semGolpe =
+					SELECTCOLUMNS(
+						EXCEPT(SELECTCOLUMNS(Pokemon, "pokemon", Pokemon[id] + 0), SELECTCOLUMNS(quatro, "pokemon", [pokemon] + 0)),
+						"pokemon", [pokemon], "vaga", 1, "golpe", 0, "nome do golpe", "Struggle", "tipo", "Sem tipo", "físico", TRUE(), "poder", 50, "precisão", 1, "mesmo tipo", 1
+					)
+				RETURN
+					UNION(
+						SELECTCOLUMNS(quatro, "pokemon", [pokemon] + 0, "vaga", [vaga], "golpe", [golpe], "nome do golpe", [nome do golpe], "tipo", [tipo], "físico", [físico], "poder", [poder], "precisão", [precisão], "mesmo tipo", [mesmo tipo]),
+						semGolpe
+					)

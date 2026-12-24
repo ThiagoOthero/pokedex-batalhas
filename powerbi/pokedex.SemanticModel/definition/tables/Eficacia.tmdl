@@ -1,0 +1,45 @@
+/// 18 x 18 tipos: quanto o golpe de um tipo rende no outro
+table Eficacia
+
+	column ataca
+		dataType: string
+		summarizeBy: none
+		sourceColumn: ataca
+
+	column defende
+		dataType: string
+		summarizeBy: none
+		sourceColumn: defende
+
+	column multiplicador
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: multiplicador
+
+	column sigla = LEFT(Eficacia[defende], 3)
+		dataType: string
+		summarizeBy: none
+
+	partition Eficacia = m
+		mode: import
+		source =
+				let
+					// cada tabela lê o arquivo sozinha: assim o Power BI não pede níveis de privacidade
+					Dados = Json.Document(Web.Contents("https://raw.githubusercontent.com/", [RelativePath = "ThiagoOthero/pokedex-batalhas/main/docs/dados.json"]), 65001),
+					NomesTipos = [normal = "Normal", fire = "Fogo", water = "Água", electric = "Elétrico", grass = "Planta", ice = "Gelo", fighting = "Lutador", poison = "Veneno", ground = "Terra", flying = "Voador", psychic = "Psíquico", bug = "Inseto", rock = "Pedra", ghost = "Fantasma", dragon = "Dragão", dark = "Sombrio", steel = "Aço", fairy = "Fada"],
+					NomeTipo = (chave as text) as text => Record.Field(NomesTipos, chave),
+					Tabela = Dados[tipos],
+					Pares = Table.FromRecords(
+						List.Combine(
+							List.Transform(
+								Record.FieldNames(Tabela),
+								(a) => List.Transform(
+									Record.FieldNames(Tabela),
+									(d) => [ataca = NomeTipo(a), defende = NomeTipo(d), multiplicador = Record.FieldOrDefault(Record.Field(Tabela, a), d, 1)]
+								)
+							)
+						)
+					)
+				in
+					Table.TransformColumnTypes(Pares, {{"ataca", type text}, {"defende", type text}, {"multiplicador", type number}})

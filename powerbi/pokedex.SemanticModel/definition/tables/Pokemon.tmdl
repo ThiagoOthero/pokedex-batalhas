@@ -1,0 +1,120 @@
+/// Os 151 de Kanto, uma linha por Pokémon
+table Pokemon
+
+	/// Número na Pokédex
+	column id
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: id
+
+	column nome
+		dataType: string
+		summarizeBy: none
+		sourceColumn: nome
+		sortByColumn: id
+
+	column número
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: número
+
+	column 'tipo 1'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: tipo 1
+
+	column 'tipo 2'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: tipo 2
+
+	column altura
+		dataType: double
+		formatString: 0.0 "m"
+		summarizeBy: none
+		sourceColumn: altura
+
+	column peso
+		dataType: double
+		formatString: 0.0 "kg"
+		summarizeBy: none
+		sourceColumn: peso
+
+	column hp
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: hp
+
+	column ataque
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: ataque
+
+	column defesa
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: defesa
+
+	column ataqueEsp
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: ataqueEsp
+
+	column defesaEsp
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: defesaEsp
+
+	column velocidade
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: velocidade
+
+	/// Soma dos seis atributos
+	column total
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: total
+
+	column sprite
+		dataType: string
+		dataCategory: ImageUrl
+		isHidden
+		summarizeBy: none
+		sourceColumn: sprite
+
+	column arte
+		dataType: string
+		dataCategory: ImageUrl
+		isHidden
+		summarizeBy: none
+		sourceColumn: arte
+
+	partition Pokemon = m
+		mode: import
+		source =
+				let
+					// cada tabela lê o arquivo sozinha: assim o Power BI não pede níveis de privacidade
+					Dados = Json.Document(Web.Contents("https://raw.githubusercontent.com/", [RelativePath = "ThiagoOthero/pokedex-batalhas/main/docs/dados.json"]), 65001),
+					NomesTipos = [normal = "Normal", fire = "Fogo", water = "Água", electric = "Elétrico", grass = "Planta", ice = "Gelo", fighting = "Lutador", poison = "Veneno", ground = "Terra", flying = "Voador", psychic = "Psíquico", bug = "Inseto", rock = "Pedra", ghost = "Fantasma", dragon = "Dragão", dark = "Sombrio", steel = "Aço", fairy = "Fada"],
+					NomeTipo = (chave as text) as text => Record.Field(NomesTipos, chave),
+					Lista = Table.FromRecords(Dados[pokemon]),
+					Tipos = Table.AddColumn(Lista, "tipo 1", each [tipos]{0}),
+					Segundo = Table.AddColumn(Tipos, "tipo 2", each [tipos]{1}?),
+					Traduz = Table.TransformColumns(Segundo, {{"tipo 1", each NomeTipo(_)}, {"tipo 2", each if _ = null then null else NomeTipo(_)}}),
+					Base = Table.ExpandRecordColumn(Traduz, "base", {"hp", "ataque", "defesa", "ataqueEsp", "defesaEsp", "velocidade"}),
+					Total = Table.AddColumn(Base, "total", each [hp] + [ataque] + [defesa] + [ataqueEsp] + [defesaEsp] + [velocidade]),
+					Numero = Table.AddColumn(Total, "número", each "Nº " & Text.PadStart(Text.From([id]), 3, "0")),
+					Icone = Table.AddColumn(Numero, "sprite", each "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/" & Text.From([id]) & ".png"),
+					Arte = Table.AddColumn(Icone, "arte", each "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/" & Text.From([id]) & ".png"),
+					Colunas = Table.SelectColumns(Arte, {"id", "nome", "número", "tipo 1", "tipo 2", "altura", "peso", "hp", "ataque", "defesa", "ataqueEsp", "defesaEsp", "velocidade", "total", "sprite", "arte"}),
+					Tipagem = Table.TransformColumnTypes(Colunas, {{"id", Int64.Type}, {"altura", type number}, {"peso", type number}, {"hp", Int64.Type}, {"ataque", Int64.Type}, {"defesa", Int64.Type}, {"ataqueEsp", Int64.Type}, {"defesaEsp", Int64.Type}, {"velocidade", Int64.Type}, {"total", Int64.Type}, {"nome", type text}, {"número", type text}, {"tipo 1", type text}, {"tipo 2", type text}, {"sprite", type text}, {"arte", type text}})
+				in
+					Tipagem

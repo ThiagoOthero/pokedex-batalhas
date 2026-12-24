@@ -1,0 +1,86 @@
+/// Cada Pokémon contra cada outro: 22.801 pares
+table Confrontos
+	isHidden
+
+	column par
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [par]
+
+	column atacante
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [atacante]
+
+	column defensor
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [defensor]
+
+	column vaga
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [vaga]
+
+	column 'dano esperado'
+		dataType: double
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [dano esperado]
+
+	column 'turnos para vencer'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [turnos para vencer]
+
+	/// Dano, precisão e eficácia (x100) dos quatro golpes e, no fim, a vaga do melhor. Dano -1: vaga vazia
+	column ficha
+		dataType: string
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [ficha]
+
+	partition Confrontos = calculated
+		mode: import
+		source =
+				-- o melhor golpe de cada Pokémon contra cada adversário
+				VAR melhor =
+					ADDCOLUMNS(
+						ADDCOLUMNS(SUMMARIZE(Danos, Danos[atacante], Danos[defensor]), "esperado", CALCULATE(MAX(Danos[esperado]))),
+						"vaga", VAR maior = [esperado] RETURN CALCULATE(MIN(Danos[vaga]), Danos[esperado] = maior)
+					)
+				RETURN
+					SELECTCOLUMNS(
+						melhor,
+						"par", Danos[atacante] * 1000 + Danos[defensor], "atacante", Danos[atacante], "defensor", Danos[defensor], "vaga", [vaga], "dano esperado", [esperado],
+						"turnos para vencer", VAR d = Danos[defensor] RETURN IF([esperado] = 0, 99, ROUNDUP(DIVIDE(Vida(LOOKUPVALUE(Pokemon[hp], Pokemon[id], d)), [esperado]), 0)),
+						"ficha",
+							VAR a = Danos[atacante] VAR d = Danos[defensor] VAR v = [vaga]
+							RETURN
+								CONCATENATEX(
+									{1, 2, 3, 4},
+									VAR n = [Value]
+									VAR k = Chave(a, d, n)
+									VAR dano = LOOKUPVALUE(Danos[dano], Danos[chave], k)
+									RETURN
+										IF(
+											ISBLANK(dano),
+											"-1|0|100",
+											INT(dano * 100) & "|" & INT(LOOKUPVALUE(Combate[precisão], Combate[pokemon], a, Combate[vaga], n) * 100 + 0.5) & "|" & INT(LOOKUPVALUE(Danos[eficácia], Danos[chave], k) * 100)
+										),
+									"|",
+									[Value]
+								) & "|" & v
+					)

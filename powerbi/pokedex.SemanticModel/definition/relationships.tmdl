@@ -1,0 +1,32 @@
+relationship r1
+	crossFilteringBehavior: bothDirections
+	fromColumn: 'Tipos do Pokemon'.pokemon
+	toColumn: Pokemon.id
+
+relationship r2
+	fromColumn: 'Tipos do Pokemon'.tipo
+	toColumn: Tipos.tipo
+
+relationship r3
+	fromColumn: Atributos.pokemon
+	toColumn: Pokemon.id
+
+relationship r4
+	fromColumn: Aprende.pokemon
+	toColumn: Pokemon.id
+
+relationship r5
+	fromColumn: Aprende.golpe
+	toColumn: Golpes.golpe
+
+relationship r6
+	fromColumn: Familia.pokemon
+	toColumn: Pokemon.id
+
+relationship r7
+	fromColumn: 'Time do treinador'.treinador
+	toColumn: Treinadores.treinador
+
+relationship r8
+	fromColumn: Confrontos.atacante
+	toColumn: Pokemon.id

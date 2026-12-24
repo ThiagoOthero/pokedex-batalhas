@@ -1,0 +1,44 @@
+/// Quais golpes cada Pokémon aprende e como
+table Aprende
+
+	column pokemon
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: pokemon
+
+	column golpe
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: golpe
+
+	column nível
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: nível
+
+	column como
+		dataType: string
+		summarizeBy: none
+		sourceColumn: como
+		sortByColumn: nível
+
+	partition Aprende = m
+		mode: import
+		source =
+				let
+					// cada tabela lê o arquivo sozinha: assim o Power BI não pede níveis de privacidade
+					Dados = Json.Document(Web.Contents("https://raw.githubusercontent.com/", [RelativePath = "ThiagoOthero/pokedex-batalhas/main/docs/dados.json"]), 65001),
+					Golpes = (p as record) as list =>
+						let
+							// o mesmo golpe pode aparecer em mais de um nível: vale o menor
+							Unicos = List.Distinct(List.Transform(p[nivel], each _{1})),
+							PorNivel = List.Transform(Unicos, (g) => let n = List.Min(List.Transform(List.Select(p[nivel], each _{1} = g), each _{0})) in {p[id], g, n, "Nível " & Text.From(n)}),
+							PorTm = List.Transform(List.Difference(p[outros], Unicos), (g) => {p[id], g, 101, "TM ou tutor"})
+						in
+							PorNivel & PorTm,
+					Linhas = List.Combine(List.Transform(Dados[pokemon], Golpes))
+				in
+					#table(type table [pokemon = Int64.Type, golpe = Int64.Type, #"nível" = Int64.Type, como = text], Linhas)
