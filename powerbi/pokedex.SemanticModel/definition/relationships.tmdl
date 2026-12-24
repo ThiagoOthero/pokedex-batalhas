@@ -22,11 +22,3 @@ relationship r5
 relationship r6
 	fromColumn: Familia.pokemon
 	toColumn: Pokemon.id
-
-relationship r7
-	fromColumn: 'Time do treinador'.treinador
-	toColumn: Treinadores.treinador
-
-relationship r8
-	fromColumn: Confrontos.atacante
-	toColumn: Pokemon.id

@@ -7,7 +7,6 @@ model Model
 
 ref table Medidas
 ref table Pokemon
-ref table Sprites
 ref table Tipos
 ref table 'Tipos do Pokemon'
 ref table Atributos
@@ -15,24 +14,3 @@ ref table Eficacia
 ref table Golpes
 ref table Aprende
 ref table Familia
-ref table Treinadores
-ref table 'Time do treinador'
-ref table Combate
-ref table Danos
-ref table Confrontos
-ref table 'Time 1'
-ref table 'Time 2'
-ref table 'Time 3'
-ref table Partida
-ref table 'Turno 1'
-ref table 'Turno 2'
-ref table 'Turno 3'
-ref table 'Turno 4'
-ref table 'Turno 5'
-ref table 'Turno 6'
-ref table 'Turno 7'
-ref table 'Turno 8'
-ref table 'Turno 9'
-ref table 'Turno 10'
-ref table 'Turno 11'
-ref table 'Turno 12'
